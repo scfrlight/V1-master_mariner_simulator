@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}Local Question Bank & Batch AI · Master Mariner{% endblock %}
+{% block header_title %}Local SQLite Question Bank & Deduplicated Batch Generator{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Tabs + Filter Bar -->
+  <div class="p-4 sm:p-5 rounded-xl bg-white/95 dark:bg-bridge-900/95 border border-slate-200 dark:border-slate-800 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="switchTab('ces')" id="tab-ces" class="px-3.5 py-2 rounded-lg bg-sky-500 text-slate-950 font-bold text-xs">CES Bank</button>
+        <button onclick="switchTab('pi')" id="tab-pi" class="px-3.5 py-2 rounded-lg border border-slate-700 text-slate-300 font-bold text-xs">PLI / PI Cognitive</button>
+        <button onclick="switchTab('scenarios')" id="tab-scenarios" class="px-3.5 py-2 rounded-lg border border-slate-700 text-slate-300 font-bold text-xs">300 Interview Scenarios</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+        <select id="bank-filter" onchange="loadBank()" class="px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs max-w-full sm:max-w-xs">
+          <option value="">All Categories</option>
+          {% for cat in ces_categories %}
+          <option value="{{ cat }}">{{ cat }}</option>
+          {% endfor %}
+        </select>
+        <input id="bank-search" oninput="loadBank()" type="text" placeholder="Search question, ref, or keyword..." class="px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs flex-1 sm:w-56" />
+      </div>
+    </div>
+
+    <!-- Optional Batch AI Generator Bar -->
+    <div id="bank-ai-bar" class="p-3.5 rounded-xl bg-slate-950/70 border border-sky-500/30 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div>
+        <span class="font-bold text-sky-400">Batch AI Expander (1 API Call = +15 Deduplicated Qs):</span>
+        <span id="bank-ai-note" class="text-slate-400 ml-1">Select a category/type above and expand your offline SQLite bank.</span>
+      </div>
+      <button id="btn-bank-expand" onclick="expandActiveBank()" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition shrink-0">
+        ✨ Generate +15 Fresh Questions
+      </button>
+    </div>
+  </div>
+
+  <div id="bank-summary" class="text-xs text-slate-400"></div>
+  <div id="bank-list" class="space-y-3">Loading local question bank...</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const CES_CATS = {{ ces_categories | tojson }};
+const INT_DOMAINS = {{ interview_domains | tojson }};
+let currentTab = "ces";
+
+function switchTab(tab) {
+  currentTab = tab;
+  const cesBtn = document.getElementById("tab-ces");
+  const piBtn = document.getElementById("tab-pi");
+  const scBtn = document.getElementById("tab-scenarios");
+  const filter = document.getElementById("bank-filter");
+  const search = document.getElementById("bank-search");
+  const aiBar = document.getElementById("bank-ai-bar");
+
+  cesBtn.className = "px-3.5 py-2 rounded-lg border border-slate-700 text-slate-300 font-bold text-xs";
+  piBtn.className = "px-3.5 py-2 rounded-lg border border-slate-700 text-slate-300 font-bold text-xs";
+  scBtn.className = "px-3.5 py-2 rounded-lg border border-slate-700 text-slate-300 font-bold text-xs";
+
+  if (tab === "ces") {
+    cesBtn.className = "px-3.5 py-2 rounded-lg bg-sky-500 text-slate-950 font-bold text-xs";
+    filter.innerHTML = '<option value="">All Categories</option>' + CES_CATS.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+    search.classList.remove("hidden");
+    aiBar.classList.remove("hidden");
+  } else if (tab === "pi") {
+    piBtn.className = "px-3.5 py-2 rounded-lg bg-emerald-500 text-slate-950 font-bold text-xs";
+    filter.innerHTML = '<option value="">All PI Types</option><option value="numerical">Numerical</option><option value="verbal">Verbal</option><option value="abstract">Abstract SVG</option>';
+    search.classList.add("hidden");
+    aiBar.classList.remove("hidden");
+  } else {
+    scBtn.className = "px-3.5 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs";
+    filter.innerHTML = '<option value="">All 10 Duty Sectors</option>' + INT_DOMAINS.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join("");
+    search.classList.remove("hidden");
+    aiBar.classList.add("hidden");
+  }
+  loadBank();
+}
+
+async function expandActiveBank() {
+  const btn = document.getElementById("btn-bank-expand");
+  const note = document.getElementById("bank-ai-note");
+  const filterVal = document.getElementById("bank-filter").value;
+
+  btn.disabled = true;
+  btn.textContent = "Generating 15 Qs...";
+  try {
+    if (currentTab === "ces") {
+      const cat = filterVal || CES_CATS[0];
+      const res = await apiFetch("/api/ces/expand", {
+        method: "POST",
+        body: JSON.stringify({ category: cat, count: 15, use_search_grounding: false }),
+      });
+      note.textContent = `Inserted ${res.inserted} unique CES Qs into "${cat}" (${res.duplicates_skipped} duplicates filtered).`;
+      showToast(`Added ${res.inserted} new CES questions!`, "success");
+    } else if (currentTab === "pi") {
+      const qType = filterVal || "mixed";
+      const res = await apiFetch("/api/pi/cognitive/expand", {
+        method: "POST",
+        body: JSON.stringify({ q_type: qType, count: 15 }),
+      });
+      note.textContent = `Inserted ${res.inserted} unique PLI Qs (${res.duplicates_skipped} duplicates filtered).`;
+      showToast(`Added ${res.inserted} new PLI questions!`, "success");
+    }
+    playBridgeSound("pass");
+    refreshApiUsageBadge();
+    loadBank();
+  } catch (err) {
+    note.textContent = err.message;
+    showToast(err.message, "warning");
+    refreshApiUsageBadge();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✨ Generate +15 Fresh Questions";
+  }
+}
+
+async function loadBank() {
+  const filterVal = document.getElementById("bank-filter").value;
+  const searchVal = document.getElementById("bank-search").value;
+  const listEl = document.getElementById("bank-list");
+  try {
+    if (currentTab === "ces") {
+      const qs = new URLSearchParams();
+      if (filterVal) qs.set("category", filterVal);
+      if (searchVal) qs.set("search", searchVal);
+      qs.set("limit", "150");
+      const res = await apiFetch(`/api/ces/bank?${qs.toString()}`);
+      document.getElementById("bank-summary").textContent = `Showing ${res.count} local CES questions`;
+      listEl.innerHTML = res.questions.map(q => `
+        <div class="bridge-card-glow p-4 rounded-xl bg-white/95 dark:bg-bridge-900/95 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+          <div class="flex flex-wrap justify-between gap-2">
+            <span class="font-bold text-sky-400">#${q.id} · ${escapeHtml(q.category)}</span>
+            <span class="text-slate-400">Source: ${q.source} · Seen: ${q.times_seen} · Wrong: ${q.times_wrong}</span>
+          </div>
+          <div class="text-sm font-medium text-slate-100">${escapeHtml(q.question_text)}</div>
+          ${q.visual_svg ? `<div class="p-2 rounded bg-slate-950/70 overflow-x-auto">${q.visual_svg}</div>` : ''}
+          <div class="text-emerald-300"><b>Answer:</b> ${escapeHtml(q.options[q.correct_index])}</div>
+          <div class="text-slate-400"><b>Ref:</b> ${escapeHtml(q.reference)}</div>
+        </div>
+      `).join("");
+    } else if (currentTab === "pi") {
+      const qs = new URLSearchParams();
+      if (filterVal) qs.set("q_type", filterVal);
+      qs.set("limit", "150");
+      const res = await apiFetch(`/api/pi/bank?${qs.toString()}`);
+      document.getElementById("bank-summary").textContent = `Showing ${res.count} local PLI / PI Cognitive questions`;
+      listEl.innerHTML = res.questions.map(q => `
+        <div class="bridge-card-glow p-4 rounded-xl bg-white/95 dark:bg-bridge-900/95 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+          <div class="flex justify-between">
+            <span class="font-bold uppercase text-emerald-400">#${q.id} · ${escapeHtml(q.q_type)}</span>
+            <span class="text-slate-400">Source: ${q.source} · Seen: ${q.times_seen}</span>
+          </div>
+          <div class="text-sm font-medium text-slate-100">${escapeHtml(q.question_text)}</div>
+          ${q.visual_svg ? `<div class="p-2 rounded bg-slate-950/70 overflow-x-auto">${q.visual_svg}</div>` : ''}
+          <div class="text-emerald-300"><b>Answer:</b> ${escapeHtml(q.options[q.correct_index])} — <span class="text-slate-400">${escapeHtml(q.explanation)}</span></div>
+        </div>
+      `).join("");
+    } else {
+      const qs = new URLSearchParams();
+      if (filterVal) qs.set("domain", filterVal);
+      if (searchVal) qs.set("search", searchVal);
+      qs.set("limit", "300");
+      const res = await apiFetch(`/api/interview/scenarios?${qs.toString()}`);
+      document.getElementById("bank-summary").textContent = `Showing ${res.count} Superintendent interview scenarios`;
+      listEl.innerHTML = res.scenarios.map(s => `
+        <div class="bridge-card-glow p-4 rounded-xl bg-white/95 dark:bg-bridge-900/95 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+          <div class="flex flex-wrap justify-between gap-2">
+            <span class="font-bold text-amber-400">#${s.id} · ${escapeHtml(s.domain)}</span>
+            <span class="text-slate-400">${escapeHtml(s.company_style)} · Practiced: ${s.times_practiced}×</span>
+          </div>
+          <div class="text-[11px] font-semibold text-sky-300">${escapeHtml(s.subtopic)}</div>
+          <div class="text-sm font-medium text-slate-100">"${escapeHtml(s.question_text)}"</div>
+          <div class="text-emerald-300"><b>Model Points:</b> ${escapeHtml(s.model_answer_points)}</div>
+          <div class="text-rose-300"><b>Red Flags:</b> ${escapeHtml(s.red_flags)}</div>
+        </div>
+      `).join("");
+    }
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", loadBank);
+</script>
+{% endblock %}

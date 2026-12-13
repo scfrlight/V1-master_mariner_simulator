@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Master Mariner Assessment & Interview Simulator{% endblock %}</title>
+  <script>
+    (function () {
+      const saved = localStorage.getItem("mariner_theme");
+      if (saved === "light") document.documentElement.classList.remove("dark");
+      else document.documentElement.classList.add("dark");
+    })();
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            bridge: {
+              950: "#060b14",
+              900: "#0b1220",
+              850: "#111a2e",
+              800: "#17233b",
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="/static/css/custom.css" />
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-bridge-950 dark:text-slate-100 min-h-screen bridge-grid-bg antialiased">
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="mobile-nav-backdrop" onclick="closeMobileNav()" class="hidden fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm lg:hidden"></div>
+
+  <div class="flex min-h-screen">
+    <!-- Responsive Sidebar Navigation (Drawer on Mobile, Sticky on Desktop) -->
+    <aside id="bridge-sidebar" class="fixed inset-y-0 left-0 z-50 w-64 shrink-0 border-r border-slate-200 dark:border-slate-800/90 bg-white/95 dark:bg-bridge-900/95 backdrop-blur-md flex flex-col transform -translate-x-full lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen transition-transform duration-200 ease-out">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-400/40 flex items-center justify-center text-sky-400 font-bold text-lg shadow-sm shadow-sky-500/20">
+            ⚓
+          </div>
+          <div>
+            <div class="text-sm font-bold tracking-wide text-slate-900 dark:text-white leading-tight">MASTER MARINER</div>
+            <div class="text-[11px] text-sky-600 dark:text-sky-400 font-medium">Hybrid Command Deck · v6.x</div>
+          </div>
+        </div>
+        <button onclick="closeMobileNav()" class="lg:hidden p-1.5 rounded-lg border border-slate-700 text-slate-300 text-xs" aria-label="Close Menu">✕</button>
+      </div>
+
+      <nav class="flex-1 px-3 py-4 space-y-1 text-sm overflow-y-auto">
+        <a href="/" class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition {% if active_page == 'dashboard' %}bg-sky-500/15 text-sky-600 dark:text-sky-300 font-semibold border border-sky-500/30{% else %}text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70{% endif %}">
+          <span>🧭</span><span>Bridge Dashboard</span>
+        </a>
+
+        <div class="pt-3 pb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Module 1 · Seagull CES v6.x</div>
+        <a href="/ces-mock" class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition {% if active_page == 'ces-mock' %}bg-sky-500/15 text-sky-600 dark:text-sky-300 font-semibold border border-sky-500/30{% else %}text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70{% endif %}">
+          <span>⏱️</span><span>CES Mock (65 min)</span>
+        </a>
+        <a href="/ces-drill" class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition {% if active_page == 'ces-drill' %}bg-sky-500/15 text-sky-600 dark:text-sky-300 font-semibold border border-sky-500/30{% else %}text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70{% endif %}">
+          <span>🎯</span><span>CES Topic Drill & SM-2</span>
+        </a>
+
+        <div class="pt-3 pb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Module 2 · PI LI (PLI) & PI</div>
+        <a href="/pi-cognitive" class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition {% if active_page == 'pi-cognitive' %}bg-sky-500/15 text-sky-600 dark:text-sky-300 font-semibold border border-sky-500/30{% else %}text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70{% endif %}">
+          <span>⚡</span><span>PLI / PI Cognitive (50/12m)</span>
+        </a>
+        <a href="/pi-behavioral" class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition {% if active_page == 'pi-behavioral' %}bg-sky-500/15 text-sky-600 dark:text-sky-300 font-semibold border border-sky-500/30{% else %}text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70{% endif %}">
+          <span>📊</span><span>PI Behavioral Mapper</span>
+        </a>
+
+        <div class="pt-3 pb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Module 3 · Executive Interview</div>
+        <a href="/superintendent" class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition {% if active_page == 'superintendent' %}bg-sky-500/15 text-sky-600 dark:text-sky-300 font-semibold border border-sky-500/30{% else %}text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70{% endif %}">
+          <span>🎙️</span><span>Superintendent Role-Play</span>
+        </a>
+        <a href="/star-bank" class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition {% if active_page == 'star-bank' %}bg-sky-500/15 text-sky-600 dark:text-sky-300 font-semibold border border-sky-500/30{% else %}text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70{% endif %}">
+          <span>⭐</span><span>STAR Story Bank</span>
+        </a>
+
+        <div class="pt-3 pb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Offline Database</div>
+        <a href="/question-bank" class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition {% if active_page == 'question-bank' %}bg-sky-500/15 text-sky-600 dark:text-sky-300 font-semibold border border-sky-500/30{% else %}text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70{% endif %}">
+          <span>🗄️</span><span>Question Bank & Batch AI</span>
+        </a>
+      </nav>
+
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 space-y-1">
+        <div>Container Ship Master · 14y Command</div>
+        <div class="text-sky-400/90">Offline SQLite + Google AI Studio</div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="h-14 border-b border-sky-500/20 bg-white/85 dark:bg-bridge-900/85 backdrop-blur-md px-3 sm:px-5 flex items-center justify-between gap-2 sticky top-0 z-30 shadow-sm shadow-sky-950/30">
+        <div class="flex items-center gap-2 min-w-0">
+          <button onclick="toggleMobileNav()" class="lg:hidden px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800/80 text-slate-100 text-sm shrink-0" aria-label="Open Navigation Menu">
+            ☰
+          </button>
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+          <span class="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 truncate">
+            {% block header_title %}Bridge Command Deck{% endblock %}
+          </span>
+          <span class="hidden xl:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30 shrink-0">
+            HYBRID · SQLITE + AI BATCH
+          </span>
+        </div>
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button onclick="openRefPalette()" class="px-2.5 sm:px-3 py-1.5 rounded-lg border border-sky-400/50 bg-sky-500/15 text-sky-300 text-xs font-bold hover:bg-sky-500/25 shadow-sm shadow-sky-500/20 transition" title="Quick Reference Palette (Ctrl+K)">
+            📘 <span class="hidden sm:inline">Palette</span> <span class="hidden md:inline text-[10px] opacity-80">(Ctrl+K)</span>
+          </button>
+          <button id="api-usage-badge" onclick="openApiKeyModal()" class="hidden sm:flex px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 hover:border-sky-400 items-center text-xs cursor-pointer transition" title="Configure Google AI Studio API Key">
+            Loading...
+          </button>
+          <button id="sound-toggle-btn" onclick="toggleSound()" class="px-2 sm:px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-700 transition" title="Toggle Bridge Audio Cues">
+            🔔
+          </button>
+          <button onclick="toggleTheme()" class="px-2 sm:px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-700 transition" title="Toggle Dark/Light Bridge Mode">
+            🌓
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 p-3 sm:p-5 lg:p-6 max-w-7xl w-full mx-auto">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Floating Reference Palette Modal (Ctrl+K) -->
+  <div id="ref-palette-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeRefPalette()">
+    <div class="w-full max-w-3xl rounded-2xl bg-bridge-900 border border-sky-500/40 shadow-2xl overflow-hidden text-slate-100">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-900/90">
+        <div class="flex items-center gap-2">
+          <span class="text-sky-400">📘</span>
+          <span class="font-bold text-sm">Bridge Quick-Reference Palette (Offline Cheat Cards)</span>
+        </div>
+        <button onclick="closeRefPalette()" class="text-xs px-2.5 py-1 rounded border border-slate-700 hover:bg-slate-800">Esc ✕</button>
+      </div>
+      <div class="px-5 py-3 border-b border-slate-800 flex flex-wrap gap-2 bg-slate-900/50">
+        <button id="ref-btn-colreg" onclick="switchRefTab('colreg')" class="ref-tab-btn px-3 py-1.5 rounded-lg bg-sky-500 text-slate-950 text-xs font-bold">COLREG & ECDIS</button>
+        <button id="ref-btn-imdg" onclick="switchRefTab('imdg')" class="ref-tab-btn px-3 py-1.5 rounded-lg border border-slate-700 text-slate-300 text-xs font-semibold hover:bg-slate-800">IMDG & EmS</button>
+        <button id="ref-btn-stability" onclick="switchRefTab('stability')" class="ref-tab-btn px-3 py-1.5 rounded-lg border border-slate-700 text-slate-300 text-xs font-semibold hover:bg-slate-800">Stability & Lashing</button>
+        <button id="ref-btn-regs" onclick="switchRefTab('regs')" class="ref-tab-btn px-3 py-1.5 rounded-lg border border-slate-700 text-slate-300 text-xs font-semibold hover:bg-slate-800">SOLAS / MARPOL / MLC</button>
+      </div>
+      <div class="p-5 max-h-[68vh] overflow-y-auto text-xs space-y-3">
+        <div id="ref-panel-colreg" class="ref-tab-panel grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700 space-y-1">
+            <div class="font-bold text-sky-400">COLREG Lights & Shapes</div>
+            <div>• <b>NUC:</b> 2 Red vertical (Ball-Ball) — no way unless making way.</div>
+            <div>• <b>RAM:</b> Red-White-Red (Ball-Diamond-Ball).</div>
+            <div>• <b>CBD:</b> 3 Red vertical (Cylinder).</div>
+            <div>• <b>Fishing/Trawling:</b> Green/White (trawl) or Red/White (other).</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700 space-y-1">
+            <div class="font-bold text-sky-400">Rule 10 (TSS) & Rule 19 (Fog)</div>
+            <div>• <b>Rule 10(i)/(j):</b> Fishing & &lt;20m/sailing shall NOT impede lane traffic.</div>
+            <div>• <b>Rule 19(d):</b> Avoid port turn for forward-of-beam targets; avoid turning toward abeam/abaft.</div>
+            <div>• <b>ECDIS Safety Contour:</b> Defaults to NEXT DEEPER ENC contour if exact depth unavailable.</div>
+          </div>
+        </div>
+        <div id="ref-panel-imdg" class="ref-tab-panel hidden grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700 space-y-1">
+            <div class="font-bold text-amber-400">IMDG Table 7.2.4 (On Deck Closed CTUs)</div>
+            <div>• <b>Cat 1 (Away from):</b> No horizontal restriction.</div>
+            <div>• <b>Cat 2 (Separated from):</b> ≥1 container space (6m F&amp;A / 2.4m athwart).</div>
+            <div>• <b>Cat 3 (Comp/Hold):</b> ≥12m F&amp;A or athwartships.</div>
+            <div>• <b>Cat 4 (Longitudinally):</b> ≥24m + intervening hold.</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700 space-y-1">
+            <div class="font-bold text-amber-400">Emergency Schedules (EmS) & Traps</div>
+            <div>• <b>Class 4.3 (UN 1428 Sodium):</b> EmS F-G — NEVER use water directly (H2 explosion!).</div>
+            <div>• <b>UN 3480 Li-Ion:</b> Keep off heated bunker/ER bulkheads; cool boundaries, NEVER open hot doors.</div>
+            <div>• <b>MDGF 5.4.2:</b> No signed Container Packing Certificate = No Load.</div>
+          </div>
+        </div>
+        <div id="ref-panel-stability" class="ref-tab-panel hidden grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700 space-y-1">
+            <div class="font-bold text-emerald-400">2008 IS Code & Stability Rules</div>
+            <div>• <b>Min GM0:</b> ≥ 0.15 m | Max GZ ≥ 0.20 m at ≥ 30°.</div>
+            <div>• <b>Free Surface:</b> FSC = Σ(ρ·l·b³ / 12) / Δ (breadth cubed!).</div>
+            <div>• <b>Angle of Loll:</b> Negative GM — NEVER fill high side first; fill low centerline/low side!</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700 space-y-1">
+            <div class="font-bold text-emerald-400">Container Lashing & Hull Stress</div>
+            <div>• <b>Parametric Roll:</b> Head/following seas, λ ≈ LBP, Te ≈ Tφ / 2 → alter course &amp; speed immediately.</div>
+            <div>• <b>Hogging:</b> Heavy ends + light midships (deck in tension).</div>
+            <div>• <b>VGM (SOLAS VI/2):</b> Mandatory before loading (Method 1 or 2).</div>
+          </div>
+        </div>
+        <div id="ref-panel-regs" class="ref-tab-panel hidden grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700 space-y-1">
+            <div class="font-bold text-violet-400">MARPOL, CII & EU ETS</div>
+            <div>• <b>Annex I OWS:</b> En route, ≤15 ppm undiluted, auto-stop in Special Areas.</div>
+            <div>• <b>Annex V Food:</b> ≥3 NM comminuted / ≥12 NM unground (Special Areas: ≥12 NM comminuted).</div>
+            <div>• <b>CII Reg. 28:</b> 3× D or 1× E → SEEMP Part III Corrective Action Plan.</div>
+            <div>• <b>EU ETS:</b> 50% extra-EU + 100% intra-EU + 100% EU berth (100% phase-in 2026).</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700 space-y-1">
+            <div class="font-bold text-violet-400">SOLAS, ISM, MLC & Cyber</div>
+            <div>• <b>ISM 5.2:</b> Master's absolute Overriding Authority for safety/pollution.</div>
+            <div>• <b>MLC A2.3:</b> Min 10h rest/24h (max 2 periods, 1 ≥6h) &amp; 77h/7d.</div>
+            <div>• <b>Emergency Gen:</b> Auto-start ≤45 sec (SOLAS II-1/43).</div>
+            <div>• <b>Cyber MSC.428(98):</b> Mandatory in SMS; isolate ECDIS/OT USBs.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google AI Studio API Key Modal -->
+  <div id="api-key-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeApiKeyModal()">
+    <div class="w-full max-w-md rounded-2xl bg-bridge-900 border border-sky-500/40 shadow-2xl overflow-hidden text-slate-100">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-900/90">
+        <span class="font-bold text-sm text-sky-300">🔑 Google AI Studio Connection</span>
+        <button onclick="closeApiKeyModal()" class="text-xs px-2 py-1 rounded border border-slate-700 hover:bg-slate-800">✕</button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <p class="text-slate-300 leading-relaxed">
+          Paste your free API key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-sky-400 underline">Google AI Studio</a> to activate AI Batch Question Expansion and Live Superintendent Role-Play. All quizzes &amp; 300 scenarios also run 100% offline.
+        </p>
+        <div>
+          <label class="block font-semibold text-slate-400 mb-1">GEMINI_API_KEY</label>
+          <input id="modal-api-key" type="password" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-400 mb-1">Gemini Model</label>
+          <select id="modal-api-model" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white">
+            <option value="gemini-3.8-flash">gemini-3.8-flash (Recommended + Search Grounding)</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (High-Volume Free Tier)</option>
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button onclick="closeApiKeyModal()" class="px-3.5 py-2 rounded-lg border border-slate-700 text-slate-300 font-semibold">Cancel</button>
+          <button onclick="saveApiKeyModal()" class="px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold">Save &amp; Connect</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+  <script src="/static/js/app.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

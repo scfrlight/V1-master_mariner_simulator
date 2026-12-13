@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}PI Behavioral Mapper · Master Mariner{% endblock %}
+{% block header_title %}Predictive Index (PI) Behavioral Assessment · Self-Concept & Role Adaptation{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="p-6 rounded-xl bg-white dark:bg-bridge-900 border border-slate-200 dark:border-slate-800 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-xl font-bold">PI 4-Factor Behavioral Mapper (A · B · C · D)</h1>
+        <p class="mt-1 text-xs text-slate-400">Check adjectives honestly in both columns: <b>Self-Concept</b> (who you naturally are) and <b>Expected by Others</b> (what your shipping company / superintendent expects). Aim for 6–15 adjectives per column.</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+          <input type="checkbox" id="pi-use-ai" checked class="rounded border-slate-600 bg-slate-900 text-sky-500" />
+          <span>Use Gemini AI Analysis (1 API call)</span>
+        </label>
+        <button id="btn-analyze-pi" onclick="analyzePIBehavioral()" class="px-5 py-2.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition">
+          Analyze Profile & Talking Points
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
+      <!-- Self-Concept Column -->
+      <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/70">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-sky-400">1. Self-Concept (Natural Command Style)</h2>
+          <span id="self-count" class="text-xs text-slate-400">0 selected</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+          {% for adj in adjectives %}
+          <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/70 cursor-pointer hover:border-sky-500/50" title="{{ adj.hint }}">
+            <input type="checkbox" name="self_adj" value="{{ adj.word }}" onchange="updateAdjCounts()" class="rounded border-slate-600 text-sky-500" />
+            <span>{{ adj.word }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Expected-by-Others Column -->
+      <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/70">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-emerald-400">2. Expected by Others (Fleet / Role Demand)</h2>
+          <span id="expected-count" class="text-xs text-slate-400">0 selected</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+          {% for adj in adjectives %}
+          <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/70 cursor-pointer hover:border-emerald-500/50" title="{{ adj.hint }}">
+            <input type="checkbox" name="expected_adj" value="{{ adj.word }}" onchange="updateAdjCounts()" class="rounded border-slate-600 text-emerald-500" />
+            <span>{{ adj.word }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results Panel -->
+  <div id="pi-beh-results" class="hidden space-y-6">
+    <div id="pi-beh-warning" class="hidden p-3 rounded-lg bg-amber-950/60 border border-amber-500/50 text-xs text-amber-200"></div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="p-6 rounded-xl bg-white dark:bg-bridge-900 border border-slate-200 dark:border-slate-800 space-y-4">
+        <div class="text-xs font-bold uppercase tracking-wider text-sky-400">4-Factor Synthesis</div>
+        <h2 id="pi-archetype" class="text-2xl font-bold"></h2>
+        <p id="pi-summary" class="text-sm text-slate-300 leading-relaxed"></p>
+        <div id="pi-factor-bars" class="space-y-4 pt-2"></div>
+      </div>
+
+      <div class="space-y-4">
+        <div class="p-5 rounded-xl bg-white dark:bg-bridge-900 border border-slate-200 dark:border-slate-800 space-y-2">
+          <h3 class="text-sm font-bold text-emerald-400">Shipboard Command Strengths</h3>
+          <ul id="pi-strengths" class="list-disc pl-5 text-xs text-slate-300 space-y-1.5"></ul>
+        </div>
+        <div class="p-5 rounded-xl bg-white dark:bg-bridge-900 border border-slate-200 dark:border-slate-800 space-y-2">
+          <h3 class="text-sm font-bold text-amber-400">Adaptation & Energy Drain Risks</h3>
+          <ul id="pi-risks" class="list-disc pl-5 text-xs text-slate-300 space-y-1.5"></ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="p-6 rounded-xl bg-white dark:bg-bridge-900 border border-sky-500/30 space-y-3">
+      <h3 class="text-base font-bold text-sky-400">Authentic Master Mariner Interview Talking Points (No Faking)</h3>
+      <div id="pi-talking-points" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function getChecked(name) {
+  return Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map(el => el.value);
+}
+
+function updateAdjCounts() {
+  document.getElementById("self-count").textContent = `${getChecked("self_adj").length} selected`;
+  document.getElementById("expected-count").textContent = `${getChecked("expected_adj").length} selected`;
+}
+
+async function analyzePIBehavioral() {
+  const selfAdj = getChecked("self_adj");
+  const expAdj = getChecked("expected_adj");
+  const useAi = document.getElementById("pi-use-ai").checked;
+  const btn = document.getElementById("btn-analyze-pi");
+
+  if (selfAdj.length < 3 || expAdj.length < 3) {
+    showToast("Select at least 3 adjectives in BOTH columns.", "warning");
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "Analyzing Profile...";
+  try {
+    const res = await apiFetch("/api/pi/behavioral/analyze", {
+      method: "POST",
+      body: JSON.stringify({
+        self_adjectives: selfAdj,
+        expected_adjectives: expAdj,
+        use_ai: useAi,
+      }),
+    });
+
+    const panel = document.getElementById("pi-beh-results");
+    panel.classList.remove("hidden");
+
+    const warnEl = document.getElementById("pi-beh-warning");
+    if (res.ai_warning) {
+      warnEl.textContent = res.ai_warning;
+      warnEl.classList.remove("hidden");
+    } else {
+      warnEl.classList.add("hidden");
+    }
+
+    const a = res.analysis;
+    document.getElementById("pi-archetype").textContent = a.profile_archetype;
+    document.getElementById("pi-summary").textContent = a.summary;
+
+    const factors = [
+      { key: "Dominance", code: "A" },
+      { key: "Extraversion", code: "B" },
+      { key: "Patience", code: "C" },
+      { key: "Formality", code: "D" },
+    ];
+    document.getElementById("pi-factor-bars").innerHTML = factors.map(f => {
+      const s = res.self_scores[f.key];
+      const e = res.expected_scores[f.key];
+      const insight = a.factor_insights[f.key] || "";
+      return `
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="font-bold">${f.code} · ${f.key}</span>
+            <span class="text-slate-400">Self: <b class="text-sky-400">${s}/10</b> · Expected: <b class="text-emerald-400">${e}/10</b></span>
+          </div>
+          <div class="space-y-1">
+            <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-sky-500" style="width:${s * 10}%"></div></div>
+            <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-500" style="width:${e * 10}%"></div></div>
+          </div>
+          <div class="text-[11px] text-slate-400">${escapeHtml(insight)}</div>
+        </div>
+      `;
+    }).join("");
+
+    document.getElementById("pi-strengths").innerHTML = a.shipboard_strengths.map(x => `<li>${escapeHtml(x)}</li>`).join("");
+    document.getElementById("pi-risks").innerHTML = a.energy_drain_risks.map(x => `<li>${escapeHtml(x)}</li>`).join("");
+    document.getElementById("pi-talking-points").innerHTML = a.interview_talking_points.map(tp => `
+      <div class="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 leading-relaxed">
+        ${escapeHtml(tp)}
+      </div>
+    `).join("");
+
+    refreshApiUsageBadge();
+  } catch (err) {
+    showToast(err.message, "error");
+    refreshApiUsageBadge();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Analyze Profile & Talking Points";
+  }
+}
+</script>
+{% endblock %}

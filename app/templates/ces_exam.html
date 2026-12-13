@@ -1,0 +1,419 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'mock' %}CES Mock Exam (65 min){% else %}CES Topic Drill & SM-2{% endif %}{% endblock %}
+{% block header_title %}{% if mode == 'mock' %}Seagull CES v6.x Mock Examination · Management Deck (Container Ship){% else %}CES Topic Drill · SM-2 Spaced Repetition, Hints & AI Expander{% endif %}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Setup / Launch Panel -->
+  <div id="ces-setup-panel" class="p-6 rounded-xl bg-white dark:bg-bridge-900 border border-slate-200 dark:border-slate-800 space-y-5">
+    {% if mode == 'mock' %}
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <h1 class="text-xl font-bold">Full Management-Level Container Ship CES Mock (v6.x)</h1>
+        <p class="mt-1 text-sm text-slate-400">65-minute strict countdown timer · 65 weighted questions (text + maritime SVG diagrams) across Navigation/ECDIS/COLREG, Container Stowage/CSM, IMDG, Stability/BWM, SOLAS/MARPOL/ISM, Emergency Response, and PSC/PMS.</p>
+      </div>
+      <button onclick="startCESTest()" class="px-6 py-3 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm shrink-0 transition">
+        Start 65-Minute Mock
+      </button>
+    </div>
+    {% else %}
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="space-y-4">
+        <h2 class="text-lg font-bold">Targeted Topic Drill (SM-2 Prioritized)</h2>
+        <p class="text-xs text-slate-400">Questions you missed or that are due for SM-2 spaced repetition are automatically served first, with offline Code-Ref hints.</p>
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1.5">Select Topic</label>
+          <select id="drill-category" class="w-full px-3 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm">
+            <option value="All Weakest Topics">All Weakest / SM-2 Due Topics (10 Qs)</option>
+            {% for cat in ces_categories %}
+            <option value="{{ cat }}">{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button onclick="startCESTest()" class="px-5 py-2.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition">
+          Start 10-Question Drill
+        </button>
+      </div>
+
+      <!-- AI Question Expander (Batch 15-20 Qs in 1 call) -->
+      <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-sky-500/30 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-sky-400">AI Question Expander (1 Batch Call = 15 Qs)</h3>
+          <span class="text-[11px] px-2 py-0.5 rounded bg-sky-500/15 text-sky-300">Deduplicated</span>
+        </div>
+        <p class="text-xs text-slate-400">Generate 15 fresh, non-duplicate Management-Level CES scenarios into SQLite in a single rate-limit-safe Gemini call.</p>
+        <div>
+          <select id="expand-category" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs">
+            {% for cat in ces_categories %}
+            <option value="{{ cat }}">{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+          <input type="checkbox" id="expand-grounding" class="rounded border-slate-600 bg-slate-900 text-sky-500" />
+          <span>Use Google Search Grounding (verify latest IMO CII / EU ETS / IMDG / BWM updates)</span>
+        </label>
+        <div class="flex items-center gap-3">
+          <button id="btn-expand-ces" onclick="expandCESBank()" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">
+            Generate 15 Fresh Questions
+          </button>
+          <span id="expand-status" class="text-xs text-slate-400"></span>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Active Exam Runner -->
+  <div id="ces-runner-panel" class="hidden space-y-4">
+    <div class="p-4 rounded-xl bg-white dark:bg-bridge-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <span id="ces-progress-text" class="text-sm font-bold text-sky-400">Question 1 / 65</span>
+        <span id="ces-category-badge" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-300"></span>
+      </div>
+      <div class="flex items-center gap-3">
+        <button id="ces-hint-btn" onclick="toggleCESHint()" class="hidden px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-300 text-xs font-semibold hover:bg-amber-500/20">
+          💡 Hint (Code Ref)
+        </button>
+        <div id="ces-timer-box" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 font-mono text-sm font-bold text-amber-400">
+          65:00
+        </div>
+        <button onclick="submitCESTest(false)" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">
+          Finish & Grade
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
+      <!-- Question Card -->
+      <div class="lg:col-span-3 p-4 sm:p-6 rounded-xl bg-white dark:bg-bridge-900 border border-slate-200 dark:border-slate-800 space-y-5">
+        <div id="ces-hint-box" class="hidden p-3 rounded-lg bg-amber-950/40 border border-amber-500/40 text-xs text-amber-200"></div>
+        <div id="ces-question-text" class="text-sm sm:text-base font-medium leading-relaxed"></div>
+        <div id="ces-visual-box" class="hidden p-3 rounded-xl bg-slate-950/80 border border-slate-800 overflow-x-auto"></div>
+        <div id="ces-options-list" class="space-y-2.5"></div>
+        <div class="pt-3 flex items-center justify-between border-t border-slate-200 dark:border-slate-800">
+          <button onclick="prevCESQuestion()" class="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">← Previous</button>
+          <button onclick="nextCESQuestion()" class="px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold">Next →</button>
+        </div>
+      </div>
+
+      <!-- Palette Navigator -->
+      <div class="p-4 rounded-xl bg-white dark:bg-bridge-900 border border-slate-200 dark:border-slate-800">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Question Grid</div>
+        <div id="ces-palette" class="grid grid-cols-5 sm:grid-cols-10 lg:grid-cols-5 gap-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detailed Review & Readiness Verdict (Выводы по прохождению) -->
+  <div id="ces-results-panel" class="hidden space-y-6">
+    <div class="p-6 rounded-xl bg-white dark:bg-bridge-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Assessment Result</div>
+        <div class="mt-1 flex items-baseline gap-3">
+          <span id="ces-final-score" class="text-4xl font-extrabold">0%</span>
+          <span id="ces-pass-badge" class="px-3 py-1 rounded-full text-xs font-bold"></span>
+        </div>
+        <div id="ces-final-meta" class="mt-1 text-xs text-slate-400"></div>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="filterReview('all')" class="px-3 py-1.5 rounded-lg border border-slate-700 text-xs hover:bg-slate-800">All</button>
+        <button onclick="filterReview('wrong')" class="px-3 py-1.5 rounded-lg border border-rose-500/40 text-rose-300 text-xs hover:bg-rose-950/50">Wrong Only</button>
+        <button onclick="location.reload()" class="px-4 py-1.5 rounded-lg bg-sky-500 text-slate-950 font-bold text-xs">New Session</button>
+      </div>
+    </div>
+
+    <!-- Diagnostic Verdict Card -->
+    <div id="ces-verdict-card" class="p-5 rounded-xl bg-slate-900/90 border border-sky-500/40 space-y-2"></div>
+
+    <div id="ces-breakdown-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    <div id="ces-review-list" class="space-y-4"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const CES_MODE = "{{ mode }}";
+let cesQuestions = [];
+let cesAnswers = {};
+let cesIdx = 0;
+let cesTimer = null;
+let cesRemaining = 0;
+let cesStartTime = 0;
+let cesReviewData = [];
+
+async function expandCESBank() {
+  const btn = document.getElementById("btn-expand-ces");
+  const status = document.getElementById("expand-status");
+  const category = document.getElementById("expand-category").value;
+  const grounding = document.getElementById("expand-grounding").checked;
+
+  btn.disabled = true;
+  btn.textContent = "Generating 15 Qs via Gemini...";
+  status.textContent = "1 batch API call in progress...";
+
+  try {
+    const res = await apiFetch("/api/ces/expand", {
+      method: "POST",
+      body: JSON.stringify({ category, count: 15, use_search_grounding: grounding }),
+    });
+    status.textContent = `Added ${res.inserted} unique Qs (${res.duplicates_skipped} duplicates filtered).`;
+    showToast(`Inserted ${res.inserted} new CES questions into SQLite!`, "success");
+    playBridgeSound("pass");
+    refreshApiUsageBadge();
+  } catch (err) {
+    status.textContent = "";
+    showToast(err.message, "error");
+    refreshApiUsageBadge();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Generate 15 Fresh Questions";
+  }
+}
+
+async function startCESTest() {
+  try {
+    let url = "/api/ces/questions?mode=mock&limit=65";
+    if (CES_MODE === "drill") {
+      const cat = encodeURIComponent(document.getElementById("drill-category").value);
+      url = `/api/ces/questions?mode=drill&category=${cat}&limit=10`;
+    }
+    const data = await apiFetch(url);
+    cesQuestions = data.questions;
+    if (!cesQuestions.length) {
+      showToast("No questions available for this filter.", "warning");
+      return;
+    }
+    cesAnswers = {};
+    cesIdx = 0;
+    cesStartTime = Date.now();
+    playBridgeSound("click");
+
+    document.getElementById("ces-setup-panel").classList.add("hidden");
+    document.getElementById("ces-results-panel").classList.add("hidden");
+    document.getElementById("ces-runner-panel").classList.remove("hidden");
+
+    const timerBox = document.getElementById("ces-timer-box");
+    if (data.time_limit_seconds) {
+      cesRemaining = data.time_limit_seconds;
+      timerBox.classList.remove("hidden");
+      timerBox.textContent = formatDuration(cesRemaining);
+      cesTimer = setInterval(() => {
+        cesRemaining -= 1;
+        timerBox.textContent = formatDuration(Math.max(0, cesRemaining));
+        if (cesRemaining === 300) playBridgeSound("warn");
+        if (cesRemaining <= 300) timerBox.classList.add("text-rose-400");
+        if (cesRemaining <= 0) {
+          clearInterval(cesTimer);
+          showToast("65-minute CES time elapsed — auto-submitting!", "warning");
+          submitCESTest(true);
+        }
+      }, 1000);
+    } else {
+      timerBox.textContent = "Drill (Untimed)";
+    }
+
+    renderCESQuestion();
+    renderCESPalette();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+function toggleCESHint() {
+  const q = cesQuestions[cesIdx];
+  const box = document.getElementById("ces-hint-box");
+  if (!q || !q.hint_reference) return;
+  if (box.classList.contains("hidden")) {
+    box.innerHTML = `<b>Regulatory Clue:</b> Consult <i>${escapeHtml(q.hint_reference)}</i> (or press <b>Ctrl+K</b> for the Bridge Reference Palette).`;
+    box.classList.remove("hidden");
+    playBridgeSound("click");
+  } else {
+    box.classList.add("hidden");
+  }
+}
+
+function renderCESQuestion() {
+  const q = cesQuestions[cesIdx];
+  document.getElementById("ces-progress-text").textContent = `Question ${cesIdx + 1} / ${cesQuestions.length}`;
+  document.getElementById("ces-category-badge").textContent = q.category;
+  document.getElementById("ces-question-text").textContent = q.question_text;
+
+  const hintBtn = document.getElementById("ces-hint-btn");
+  const hintBox = document.getElementById("ces-hint-box");
+  hintBox.classList.add("hidden");
+  if (q.hint_reference) hintBtn.classList.remove("hidden");
+  else hintBtn.classList.add("hidden");
+
+  const visBox = document.getElementById("ces-visual-box");
+  if (q.visual_svg) {
+    visBox.innerHTML = q.visual_svg;
+    visBox.classList.remove("hidden");
+  } else {
+    visBox.innerHTML = "";
+    visBox.classList.add("hidden");
+  }
+
+  const letters = ["A", "B", "C", "D"];
+  const selected = cesAnswers[q.id];
+  document.getElementById("ces-options-list").innerHTML = q.options.map((opt, i) => {
+    const active = selected === i;
+    const cls = active
+      ? "border-sky-400 bg-sky-500/15 text-white"
+      : "border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 hover:border-sky-500/50";
+    return `
+      <button onclick="selectCESOption(${q.id}, ${i})" class="w-full text-left p-3.5 rounded-lg border transition flex items-start gap-3 text-sm ${cls}">
+        <span class="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-xs font-bold ${active ? 'bg-sky-400 text-slate-950' : 'bg-slate-700 text-slate-200'}">${letters[i]}</span>
+        <span>${escapeHtml(opt)}</span>
+      </button>
+    `;
+  }).join("");
+  renderCESPalette();
+}
+
+function selectCESOption(qid, optIdx) {
+  cesAnswers[qid] = optIdx;
+  playBridgeSound("click");
+  renderCESQuestion();
+}
+
+function prevCESQuestion() {
+  if (cesIdx > 0) { cesIdx -= 1; renderCESQuestion(); }
+}
+
+function nextCESQuestion() {
+  if (cesIdx < cesQuestions.length - 1) { cesIdx += 1; renderCESQuestion(); }
+}
+
+function jumpCESQuestion(i) {
+  cesIdx = i;
+  renderCESQuestion();
+}
+
+function renderCESPalette() {
+  document.getElementById("ces-palette").innerHTML = cesQuestions.map((q, i) => {
+    const answered = cesAnswers[q.id] !== undefined;
+    const current = i === cesIdx;
+    let cls = "bg-slate-800 text-slate-400 border-slate-700";
+    if (answered) cls = "bg-sky-500/25 text-sky-300 border-sky-500/50";
+    if (current) cls += " ring-2 ring-amber-400";
+    return `<button onclick="jumpCESQuestion(${i})" class="h-8 rounded border text-xs font-bold ${cls}">${i + 1}</button>`;
+  }).join("");
+}
+
+async function submitCESTest(auto) {
+  if (cesTimer) clearInterval(cesTimer);
+  const unanswered = cesQuestions.filter(q => cesAnswers[q.id] === undefined).length;
+  if (!auto && unanswered > 0 && !confirm(`You have ${unanswered} unanswered question(s). Submit now?`)) {
+    if (CES_MODE === "mock" && cesRemaining > 0) {
+      cesTimer = setInterval(() => {
+        cesRemaining -= 1;
+        document.getElementById("ces-timer-box").textContent = formatDuration(Math.max(0, cesRemaining));
+        if (cesRemaining <= 0) { clearInterval(cesTimer); submitCESTest(true); }
+      }, 1000);
+    }
+    return;
+  }
+
+  const elapsed = Math.round((Date.now() - cesStartTime) / 1000);
+  const payload = {
+    mode: CES_MODE === "mock" ? "ces_mock" : "ces_drill",
+    category: CES_MODE === "drill" ? document.getElementById("drill-category").value : null,
+    duration_seconds: elapsed,
+    answers: cesQuestions.map(q => ({
+      question_id: q.id,
+      selected_index: cesAnswers[q.id] !== undefined ? cesAnswers[q.id] : null,
+    })),
+  };
+
+  try {
+    const res = await apiFetch("/api/ces/submit", { method: "POST", body: JSON.stringify(payload) });
+    document.getElementById("ces-runner-panel").classList.add("hidden");
+    document.getElementById("ces-results-panel").classList.remove("hidden");
+
+    playBridgeSound(res.passed ? "pass" : "warn");
+
+    const scoreEl = document.getElementById("ces-final-score");
+    scoreEl.textContent = `${res.score_pct}%`;
+    scoreEl.className = `text-4xl font-extrabold ${res.passed ? 'text-emerald-400' : 'text-rose-400'}`;
+
+    const badge = document.getElementById("ces-pass-badge");
+    badge.textContent = res.passed ? "PASS (≥70% CES Standard)" : "BELOW 70% — REVIEW TRAPS";
+    badge.className = `px-3 py-1 rounded-full text-xs font-bold ${res.passed ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}`;
+
+    document.getElementById("ces-final-meta").textContent = `${res.correct_count} / ${res.total_questions} correct · Time: ${formatDuration(res.duration_seconds)} · SM-2 intervals updated`;
+
+    const v = res.readiness_verdict;
+    const weakList = (v.weakest_categories || []).length
+      ? `<div class="text-xs text-amber-300"><b>Priority Focus Areas:</b> ${v.weakest_categories.map(c => escapeHtml(c)).join(" · ")}</div>`
+      : `<div class="text-xs text-emerald-300">All tested categories scored ≥85% — strong readiness!</div>`;
+    document.getElementById("ces-verdict-card").innerHTML = `
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Readiness Verdict & Action Plan</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-xs font-bold">${escapeHtml(v.tier)}</span>
+      </div>
+      <p class="text-sm text-slate-200">${escapeHtml(v.summary)}</p>
+      ${weakList}
+    `;
+
+    document.getElementById("ces-breakdown-grid").innerHTML = res.category_breakdown.map(b => `
+      <div class="p-3.5 rounded-lg bg-white dark:bg-bridge-900 border border-slate-200 dark:border-slate-800">
+        <div class="text-xs font-semibold text-slate-300">${escapeHtml(b.category)}</div>
+        <div class="mt-1 flex justify-between items-baseline">
+          <span class="text-lg font-bold ${b.pct >= 70 ? 'text-emerald-400' : 'text-amber-400'}">${b.pct}%</span>
+          <span class="text-xs text-slate-400">${b.correct}/${b.total}</span>
+        </div>
+      </div>
+    `).join("");
+
+    cesReviewData = res.review;
+    filterReview("all");
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+function filterReview(mode) {
+  const letters = ["A", "B", "C", "D"];
+  const items = mode === "wrong" ? cesReviewData.filter(r => !r.is_correct) : cesReviewData;
+  const list = document.getElementById("ces-review-list");
+  if (!items.length) {
+    list.innerHTML = '<div class="p-6 text-center rounded-xl bg-bridge-900 border border-slate-800 text-emerald-400 font-semibold">Zero wrong answers in this test!</div>';
+    return;
+  }
+  list.innerHTML = items.map((r, idx) => {
+    const border = r.is_correct ? "border-emerald-500/30" : "border-rose-500/40";
+    const status = r.is_correct
+      ? '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-xs font-bold">Correct</span>'
+      : '<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 text-xs font-bold">Wrong · SM-2 Reset (1d)</span>';
+    return `
+      <div class="p-5 rounded-xl bg-white dark:bg-bridge-900 border ${border} space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs text-sky-400 font-semibold">${escapeHtml(r.category)}</span>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">Next Review: ${r.next_review_days}d</span>
+            ${status}
+          </div>
+        </div>
+        <div class="text-sm font-semibold">${idx + 1}. ${escapeHtml(r.question_text)}</div>
+        ${r.visual_svg ? `<div class="p-2.5 rounded-lg bg-slate-950/75 border border-slate-800">${r.visual_svg}</div>` : ""}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+          ${r.options.map((opt, i) => {
+            let cls = "bg-slate-800/40 border-slate-700 text-slate-300";
+            if (i === r.correct_index) cls = "bg-emerald-500/15 border-emerald-500 text-emerald-200 font-semibold";
+            else if (i === r.selected_index && !r.is_correct) cls = "bg-rose-500/15 border-rose-500 text-rose-200";
+            return `<div class="p-2.5 rounded border ${cls}"><b>${letters[i]}.</b> ${escapeHtml(opt)}</div>`;
+          }).join("")}
+        </div>
+        <div class="p-3 rounded-lg bg-slate-800/60 border border-slate-700 text-xs space-y-1.5">
+          <div><span class="font-bold text-sky-300">Convention Reference:</span> ${escapeHtml(r.reference)}</div>
+          <div><span class="font-bold text-emerald-300">Rationale:</span> ${escapeHtml(r.explanation)}</div>
+          <div><span class="font-bold text-amber-300">Trap Explanation (Why Distractors Fail):</span> ${escapeHtml(r.trap_explanation)}</div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+</script>
+{% endblock %}

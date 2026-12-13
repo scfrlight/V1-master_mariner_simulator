@@ -1,0 +1,491 @@
+{% extends "base.html" %}
+{% block title %}Bridge Dashboard · Master Mariner Simulator{% endblock %}
+{% block header_title %}Bridge Command Overview & Live Telemetry{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Hero Live Bridge Radar & Quick-Hint Palette Bar -->
+  <div class="bridge-card-glow p-5 rounded-2xl bg-gradient-to-r from-bridge-900/95 via-slate-900/95 to-sky-950/60 border border-sky-500/35 flex flex-col lg:flex-row items-center justify-between gap-5">
+    <div class="flex items-center gap-5">
+      <!-- Animated SVG Bridge Radar -->
+      <div class="w-24 h-24 shrink-0 rounded-full bg-slate-950 border border-sky-500/40 shadow-inner shadow-sky-500/20 flex items-center justify-center overflow-hidden">
+        <svg viewBox="0 0 120 120" class="w-24 h-24">
+          <defs>
+            <linearGradient id="sweepGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45"/>
+              <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="52" fill="none" stroke="#1e293b" stroke-width="1"/>
+          <circle cx="60" cy="60" r="36" fill="none" stroke="#1e293b" stroke-width="1"/>
+          <circle cx="60" cy="60" r="18" fill="none" stroke="#1e293b" stroke-width="1"/>
+          <line x1="60" y1="4" x2="60" y2="116" stroke="#1e293b" stroke-width="1"/>
+          <line x1="4" y1="60" x2="116" y2="60" stroke="#1e293b" stroke-width="1"/>
+          <g class="radar-sweep">
+            <path d="M60,60 L60,8 A52,52 0 0,1 105,34 Z" fill="url(#sweepGrad)"/>
+            <line x1="60" y1="60" x2="60" y2="8" stroke="#38bdf8" stroke-width="1.5"/>
+          </g>
+          <circle cx="84" cy="34" r="3" fill="#34d399" class="pulse-blip"/>
+          <circle cx="38" cy="44" r="2.5" fill="#f59e0b" class="pulse-blip"/>
+          <circle cx="76" cy="82" r="2.5" fill="#38bdf8" class="pulse-blip"/>
+          <circle cx="60" cy="60" r="3" fill="#f8fafc"/>
+        </svg>
+      </div>
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-bold uppercase tracking-wider">HYBRID ENGINE ACTIVE</span>
+          <span class="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[10px] font-bold uppercase tracking-wider">14Y CONTAINER MASTER DECK</span>
+        </div>
+        <h1 class="mt-1.5 text-lg sm:text-xl font-extrabold text-white tracking-tight">Container Ship Master Assessment &amp; Interview Command Deck</h1>
+        <p class="mt-1 text-xs text-slate-300 max-w-2xl">Offline SQLite core executes every exam, SM-2 review, 3D flashcard, and 300-scenario drill at <b>0 API tokens</b>; Google AI Studio syncs only on batch expansion or live AI grading.</p>
+      </div>
+    </div>
+
+    <!-- Floating Hint Palette Quick-Jump Chips -->
+    <div class="flex flex-wrap lg:flex-col gap-1.5 shrink-0 w-full lg:w-auto">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Quick Reference Palettes:</div>
+      <div class="flex flex-wrap gap-1.5">
+        <button onclick="openRefPalette(); switchRefTab('colreg')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-[11px] font-semibold transition">🧭 COLREG &amp; ECDIS</button>
+        <button onclick="openRefPalette(); switchRefTab('imdg')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-[11px] font-semibold transition">☣️ IMDG &amp; EmS</button>
+        <button onclick="openRefPalette(); switchRefTab('stability')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-[11px] font-semibold transition">⚖️ Stability &amp; CSM</button>
+        <button onclick="openRefPalette(); switchRefTab('regs')" class="px-2.5 py-1.5 rounded-lg bg-violet-500/15 hover:bg-violet-500/30 border border-violet-400/40 text-violet-200 text-[11px] font-semibold transition">📜 MARPOL / CII / MLC</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI Strip with Glowing Borders & Circular Rings -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="bridge-card-glow p-5 rounded-xl bg-white/95 dark:bg-bridge-900/90 border border-sky-500/30 flex items-center justify-between gap-3">
+      <div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-sky-400">CES v6.x Bank</div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="stat-ces-total" class="text-3xl font-extrabold text-white">—</span>
+          <span class="text-xs text-slate-400">Mgmt Deck</span>
+        </div>
+        <div class="mt-1 text-xs text-amber-400 font-medium">SM-2 Due: <span id="stat-ces-due">—</span></div>
+      </div>
+      <div id="ring-ces" class="w-16 h-16 shrink-0"></div>
+    </div>
+
+    <div class="bridge-card-glow glow-emerald p-5 rounded-xl bg-white/95 dark:bg-bridge-900/90 border border-emerald-500/30 flex items-center justify-between gap-3">
+      <div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">PLI / PI Cognitive</div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="stat-pi-total" class="text-3xl font-extrabold text-white">—</span>
+          <span class="text-xs text-slate-400">25+ Visual SVG</span>
+        </div>
+        <div class="mt-1 text-xs text-emerald-300/90">50 Qs · 12 min · No penalty</div>
+      </div>
+      <div id="ring-pi" class="w-16 h-16 shrink-0"></div>
+    </div>
+
+    <div class="bridge-card-glow glow-violet p-5 rounded-xl bg-white/95 dark:bg-bridge-900/90 border border-violet-500/35 flex items-center justify-between gap-3">
+      <div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-violet-400">Superintendent Bank</div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="stat-scenarios-total" class="text-3xl font-extrabold text-white">—</span>
+          <span class="text-xs text-slate-400">Scenarios</span>
+        </div>
+        <div class="mt-1 text-xs text-violet-300">STAR Stories: <span id="stat-star-total">—</span> · 5 Fleets</div>
+      </div>
+      <div id="ring-sup" class="w-16 h-16 shrink-0"></div>
+    </div>
+
+    <div class="bridge-card-glow glow-amber p-5 rounded-xl bg-white/95 dark:bg-bridge-900/90 border border-amber-500/30">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Hybrid API Shield</div>
+      <div class="mt-1.5 flex items-baseline gap-2">
+        <span id="stat-api-req" class="text-3xl font-extrabold text-white">—</span>
+        <span class="text-xs text-slate-400">API Calls Today</span>
+      </div>
+      <div class="mt-1 text-xs text-emerald-400">Drills Cost: 0 Tokens · Gen: <span id="stat-api-gen">0</span> Qs</div>
+    </div>
+  </div>
+
+  <!-- Quick Launch Modules -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <a href="/ces-mock" class="bridge-card-glow group p-5 rounded-xl bg-gradient-to-br from-sky-950/70 to-bridge-900 border border-sky-500/40 hover:border-sky-400 block">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Module 1 · Seagull CES v6.x</span>
+        <span class="text-sky-400 group-hover:translate-x-1 transition">→</span>
+      </div>
+      <h3 class="mt-2 text-lg font-bold text-white">65-Minute CES Mock</h3>
+      <p class="mt-1 text-xs text-slate-300">65 weighted Management-Level Container Ship questions (including visual SVG diagrams) with SM-2 tracking &amp; trap explanations.</p>
+    </a>
+
+    <a href="/pi-cognitive" class="bridge-card-glow glow-emerald group p-5 rounded-xl bg-gradient-to-br from-emerald-950/70 to-bridge-900 border border-emerald-500/40 hover:border-emerald-400 block">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Module 2 · PLI + PI</span>
+        <span class="text-emerald-400 group-hover:translate-x-1 transition">→</span>
+      </div>
+      <h3 class="mt-2 text-lg font-bold text-white">50 Qs in 12 Minutes (PLI)</h3>
+      <p class="mt-1 text-xs text-slate-300">Maersk &amp; EPS pace (~14s/Q). Numerical, Verbal, and SVG Pattern matrices with Skip &amp; Flag + PI Behavioral Mapper.</p>
+    </a>
+
+    <a href="/superintendent" class="bridge-card-glow glow-amber group p-5 rounded-xl bg-gradient-to-br from-amber-950/70 to-bridge-900 border border-amber-500/40 hover:border-amber-400 block">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Module 3 · 300 Scenarios</span>
+        <span class="text-amber-400 group-hover:translate-x-1 transition">→</span>
+      </div>
+      <h3 class="mt-2 text-lg font-bold text-white">Superintendent Role-Play</h3>
+      <p class="mt-1 text-xs text-slate-300">300 offline duty scenarios + EN/RU AI grilling tailored to Maersk, EPS, MSC, Asian Manager, or European Owner.</p>
+    </a>
+  </div>
+
+  <!-- Interactive 3D Flip Flashcards + Dynamic Storm Trigger -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Interactive 3D Flip Flashcard Deck -->
+    <div class="bridge-card-glow p-5 rounded-xl bg-white/95 dark:bg-bridge-900/95 border border-sky-500/35 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Interactive 3D Flashcards (Click to Flip)</div>
+          <h2 class="text-base font-bold text-white">Visual Association &amp; Hint Deck</h2>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="switchFlashMode('ces')" id="fc-tab-ces" class="px-2.5 py-1 rounded bg-sky-500 text-slate-950 text-[11px] font-bold">CES</button>
+          <button onclick="switchFlashMode('pi')" id="fc-tab-pi" class="px-2.5 py-1 rounded border border-slate-700 text-slate-300 text-[11px] font-semibold">PLI Visual</button>
+          <button onclick="prevFlashCard()" class="px-2 py-1 rounded border border-slate-700 text-xs hover:bg-slate-800">←</button>
+          <button onclick="nextFlashCard()" class="px-2 py-1 rounded border border-slate-700 text-xs hover:bg-slate-800">→</button>
+        </div>
+      </div>
+
+      <div class="flip-scene">
+        <div id="dash-flip-card" class="flip-card" onclick="toggleFlipCard()">
+          <div id="dash-flip-front" class="flip-face p-4 rounded-xl bg-slate-950/90 border border-sky-500/30 flex flex-col justify-between">
+            <div class="text-xs text-slate-400">Loading interactive card...</div>
+          </div>
+          <div id="dash-flip-back" class="flip-face flip-back p-4 rounded-xl bg-gradient-to-br from-emerald-950/70 to-slate-950 border border-emerald-500/40 flex flex-col justify-between">
+            <div class="text-xs text-slate-400">Flip to view answer &amp; trap explanation</div>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center justify-between text-[11px] text-slate-400">
+        <span id="fc-counter">Card 1 / —</span>
+        <span>Tap card to flip · 0 API tokens</span>
+      </div>
+    </div>
+
+    <!-- Surprise Storm / Crisis Command Scenario Trigger -->
+    <div class="bridge-card-glow glow-amber p-5 rounded-xl bg-white/95 dark:bg-bridge-900/95 border border-amber-500/40 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Dynamic Bridge Trigger · Timed Instinct Check</div>
+          <h2 class="text-base font-bold text-white">Storm / Emergency / IMDG Dilemma</h2>
+        </div>
+        <button onclick="loadStormScenario()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-lg shadow-amber-500/20 transition">
+          ⚡ Trigger Storm Scenario
+        </button>
+      </div>
+      <div id="storm-timer-wrap" class="hidden space-y-1">
+        <div class="flex justify-between text-[11px] font-bold text-amber-300">
+          <span>COMMAND REACTION WINDOW</span>
+          <span id="storm-sec">20s</span>
+        </div>
+        <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+          <div id="storm-bar" class="h-full bg-amber-400 transition-all duration-1000" style="width:100%"></div>
+        </div>
+      </div>
+      <div id="storm-scenario-box" class="text-xs text-slate-300">
+        Click <b>Trigger Storm Scenario</b> for an instant high-stakes weather, lashing, fire, or IMDG command call with a 20-second bridge reaction bar.
+      </div>
+    </div>
+  </div>
+
+  <!-- CES Taxonomy Breakdown & Recent Sessions -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="p-5 rounded-xl bg-white/95 dark:bg-bridge-900/90 border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-bold">CES Category Coverage &amp; SM-2 Due Queue</h2>
+        <a href="/ces-drill" class="text-xs text-sky-400 hover:underline">Open Topic Drill →</a>
+      </div>
+      <div id="ces-category-list" class="space-y-3 text-xs">
+        <div class="text-slate-400">Loading categories...</div>
+      </div>
+    </div>
+
+    <div class="p-5 rounded-xl bg-white/95 dark:bg-bridge-900/90 border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-bold">Recent Simulator Sessions</h2>
+        <span class="text-xs text-slate-400">Local SQLite Log</span>
+      </div>
+      <div id="recent-sessions" class="space-y-2 text-xs">
+        <div class="text-slate-400">Loading sessions...</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let activeStormScenario = null;
+let stormInterval = null;
+let flashDeckMode = "ces";
+let flashCards = { ces: [], pi: [] };
+let flashIdx = 0;
+
+function renderCircularRing(elId, pct, colorHex, label) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const val = Math.max(0, Math.min(100, Math.round(pct || 0)));
+  const r = 24;
+  const c = 2 * Math.PI * r;
+  const offset = c - (val / 100) * c;
+  el.innerHTML = `
+    <svg viewBox="0 0 64 64" class="w-16 h-16">
+      <circle cx="32" cy="32" r="${r}" fill="none" stroke="#1e293b" stroke-width="6"/>
+      <circle cx="32" cy="32" r="${r}" fill="none" stroke="${colorHex}" stroke-width="6"
+        stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"
+        stroke-linecap="round" transform="rotate(-90 32 32)"/>
+      <text x="32" y="34" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="bold">${val}%</text>
+      <text x="32" y="45" text-anchor="middle" fill="#94a3b8" font-size="7">${label}</text>
+    </svg>
+  `;
+}
+
+async function initFlashCards() {
+  try {
+    const [cesBank, piBank] = await Promise.all([
+      apiFetch("/api/ces/bank?limit=30"),
+      apiFetch("/api/pi/bank?limit=30"),
+    ]);
+    // Prioritize cards with visual_svg first so visual associations appear immediately
+    flashCards.ces = (cesBank.questions || []).sort((a, b) => (b.visual_svg ? 1 : 0) - (a.visual_svg ? 1 : 0));
+    flashCards.pi = (piBank.questions || []).sort((a, b) => (b.visual_svg ? 1 : 0) - (a.visual_svg ? 1 : 0));
+    renderFlashCard();
+  } catch (_) {}
+}
+
+function switchFlashMode(mode) {
+  flashDeckMode = mode;
+  flashIdx = 0;
+  document.getElementById("dash-flip-card").classList.remove("is-flipped");
+  document.getElementById("fc-tab-ces").className = mode === "ces"
+    ? "px-2.5 py-1 rounded bg-sky-500 text-slate-950 text-[11px] font-bold"
+    : "px-2.5 py-1 rounded border border-slate-700 text-slate-300 text-[11px] font-semibold";
+  document.getElementById("fc-tab-pi").className = mode === "pi"
+    ? "px-2.5 py-1 rounded bg-emerald-500 text-slate-950 text-[11px] font-bold"
+    : "px-2.5 py-1 rounded border border-slate-700 text-slate-300 text-[11px] font-semibold";
+  renderFlashCard();
+}
+
+function toggleFlipCard() {
+  document.getElementById("dash-flip-card").classList.toggle("is-flipped");
+  playBridgeSound("click");
+}
+function prevFlashCard() {
+  const list = flashCards[flashDeckMode] || [];
+  if (!list.length) return;
+  flashIdx = (flashIdx - 1 + list.length) % list.length;
+  document.getElementById("dash-flip-card").classList.remove("is-flipped");
+  renderFlashCard();
+}
+function nextFlashCard() {
+  const list = flashCards[flashDeckMode] || [];
+  if (!list.length) return;
+  flashIdx = (flashIdx + 1) % list.length;
+  document.getElementById("dash-flip-card").classList.remove("is-flipped");
+  renderFlashCard();
+}
+
+function renderFlashCard() {
+  const list = flashCards[flashDeckMode] || [];
+  const front = document.getElementById("dash-flip-front");
+  const back = document.getElementById("dash-flip-back");
+  const counter = document.getElementById("fc-counter");
+  if (!list.length) {
+    counter.textContent = "Card 0 / 0";
+    return;
+  }
+  const c = list[flashIdx];
+  counter.textContent = `Card ${flashIdx + 1} / ${list.length}`;
+
+  if (flashDeckMode === "ces") {
+    front.innerHTML = `
+      <div class="space-y-2.5">
+        <div class="flex justify-between items-center text-[11px]">
+          <span class="font-bold text-sky-400">${escapeHtml(c.category)}</span>
+          <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300">Click to Flip ↻</span>
+        </div>
+        <div class="text-sm font-semibold text-white leading-snug">${escapeHtml(c.question_text)}</div>
+        ${c.visual_svg ? `<div class="p-2 rounded-lg bg-slate-900 border border-slate-800">${c.visual_svg}</div>` : ""}
+      </div>
+      <div class="pt-2 text-[11px] text-amber-300">💡 Clue: ${escapeHtml(c.reference)}</div>
+    `;
+    back.innerHTML = `
+      <div class="space-y-2 text-xs">
+        <div class="font-bold uppercase tracking-wider text-emerald-400">Model Command Answer</div>
+        <div class="p-2.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-100 font-semibold">${escapeHtml(c.options[c.correct_index])}</div>
+        <div class="text-slate-200"><b class="text-sky-300">Ref &amp; Rationale:</b> ${escapeHtml(c.reference)} — ${escapeHtml(c.explanation)}</div>
+        <div class="text-amber-200"><b>Trap:</b> ${escapeHtml(c.trap_explanation)}</div>
+      </div>
+      <div class="pt-2 text-[11px] text-slate-400">Click card to flip back ↻</div>
+    `;
+  } else {
+    front.innerHTML = `
+      <div class="space-y-2.5">
+        <div class="flex justify-between items-center text-[11px]">
+          <span class="font-bold uppercase text-emerald-400">PLI · ${escapeHtml(c.q_type)}</span>
+          <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">Click to Flip ↻</span>
+        </div>
+        <div class="text-sm font-semibold text-white leading-snug">${escapeHtml(c.question_text)}</div>
+        ${c.visual_svg ? `<div class="p-2 rounded-lg bg-slate-900 border border-slate-800">${c.visual_svg}</div>` : ""}
+      </div>
+      <div class="pt-2 text-[11px] text-slate-400">Target Speed: ≤ 14 seconds</div>
+    `;
+    back.innerHTML = `
+      <div class="space-y-2.5 text-xs">
+        <div class="font-bold uppercase tracking-wider text-emerald-400">Correct Pattern / Answer</div>
+        <div class="p-2.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-100 font-bold text-sm">${escapeHtml(c.options[c.correct_index])}</div>
+        <div class="text-slate-200"><b class="text-sky-300">14s Shortcut:</b> ${escapeHtml(c.explanation)}</div>
+      </div>
+      <div class="pt-2 text-[11px] text-slate-400">Click card to flip back ↻</div>
+    `;
+  }
+}
+
+async function loadStormScenario() {
+  playBridgeSound("warn");
+  if (stormInterval) clearInterval(stormInterval);
+  try {
+    const res = await apiFetch("/api/ces/storm-scenario");
+    activeStormScenario = res.scenario;
+    const s = activeStormScenario;
+    const letters = ["A", "B", "C", "D"];
+
+    let secLeft = 20;
+    const wrap = document.getElementById("storm-timer-wrap");
+    const bar = document.getElementById("storm-bar");
+    const secEl = document.getElementById("storm-sec");
+    wrap.classList.remove("hidden");
+    secEl.textContent = "20s";
+    bar.style.width = "100%";
+    stormInterval = setInterval(() => {
+      secLeft -= 1;
+      secEl.textContent = `${Math.max(0, secLeft)}s`;
+      bar.style.width = `${Math.max(0, (secLeft / 20) * 100)}%`;
+      if (secLeft <= 0) {
+        clearInterval(stormInterval);
+        playBridgeSound("warn");
+      }
+    }, 1000);
+
+    document.getElementById("storm-scenario-box").innerHTML = `
+      <div class="p-4 rounded-xl bg-slate-950/90 border border-amber-500/50 space-y-3">
+        <div class="text-[11px] font-bold uppercase text-amber-400">${escapeHtml(s.category)}</div>
+        <div class="text-sm font-semibold text-slate-100">${escapeHtml(s.question_text)}</div>
+        ${s.visual_svg ? `<div class="p-2 rounded bg-slate-900 border border-slate-800">${s.visual_svg}</div>` : ""}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+          ${s.options.map((opt, idx) => `
+            <button onclick="answerStormScenario(${idx})" class="p-2.5 rounded-lg border border-slate-700 bg-slate-900 hover:border-amber-400 text-left text-xs text-slate-200 transition">
+              <b>${letters[idx]}.</b> ${escapeHtml(opt)}
+            </button>
+          `).join("")}
+        </div>
+        <div id="storm-feedback" class="hidden p-3 rounded-lg bg-slate-900 border border-slate-700 text-xs space-y-1"></div>
+      </div>
+    `;
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+function answerStormScenario(chosen) {
+  if (!activeStormScenario) return;
+  if (stormInterval) clearInterval(stormInterval);
+  const s = activeStormScenario;
+  const ok = chosen === s.correct_index;
+  playBridgeSound(ok ? "pass" : "warn");
+  const fb = document.getElementById("storm-feedback");
+  fb.classList.remove("hidden");
+  fb.innerHTML = `
+    <div class="font-bold ${ok ? 'text-emerald-400' : 'text-rose-400'}">${ok ? '✓ Sound Command Decision!' : '✕ Trap Triggered — Review Immediately'}</div>
+    <div><b class="text-sky-300">Ref:</b> ${escapeHtml(s.reference)}</div>
+    <div><b class="text-emerald-300">Rationale:</b> ${escapeHtml(s.explanation)}</div>
+    <div><b class="text-amber-300">Why Distractors Fail:</b> ${escapeHtml(s.trap_explanation)}</div>
+  `;
+}
+
+async function loadDashboard() {
+  try {
+    const [stats, catData, domData] = await Promise.all([
+      apiFetch("/api/dashboard-stats"),
+      apiFetch("/api/ces/categories"),
+      apiFetch("/api/interview/domains"),
+    ]);
+    document.getElementById("stat-ces-total").textContent = stats.ces_total;
+    document.getElementById("stat-ces-due").textContent = stats.ces_due;
+    document.getElementById("stat-pi-total").textContent = stats.pi_total;
+    document.getElementById("stat-scenarios-total").textContent = stats.scenarios_total;
+    document.getElementById("stat-star-total").textContent = stats.star_total;
+    document.getElementById("stat-api-req").textContent = stats.usage.requests_count;
+    document.getElementById("stat-api-gen").textContent = stats.usage.questions_generated;
+
+    const cesSessions = stats.recent_sessions.filter(s => s.module.startsWith("ces") && s.score_pct !== null);
+    const cesAvg = cesSessions.length
+      ? cesSessions.reduce((a, b) => a + b.score_pct, 0) / cesSessions.length
+      : 0;
+    const piSessions = stats.recent_sessions.filter(s => s.module === "pi_cognitive" && s.score_pct !== null);
+    const piAvg = piSessions.length
+      ? piSessions.reduce((a, b) => a + b.score_pct, 0) / piSessions.length
+      : 0;
+
+    const doms = domData.domains || [];
+    const totalScen = doms.reduce((a, b) => a + b.total, 0);
+    const pracScen = doms.reduce((a, b) => a + b.practiced, 0);
+    const supPct = totalScen ? (pracScen / totalScen) * 100 : 0;
+
+    renderCircularRing("ring-ces", cesAvg, "#38bdf8", "CES Avg");
+    renderCircularRing("ring-pi", piAvg, "#34d399", "PLI Avg");
+    renderCircularRing("ring-sup", supPct, "#a78bfa", "Drilled");
+
+    const catEl = document.getElementById("ces-category-list");
+    catEl.innerHTML = catData.categories.map(c => {
+      const accLabel = c.accuracy_pct !== null ? `${c.accuracy_pct}% acc` : "Not tested yet";
+      const barPct = c.accuracy_pct !== null ? c.accuracy_pct : 0;
+      const barColor = barPct >= 75 ? "bg-emerald-500" : barPct >= 50 ? "bg-amber-500" : "bg-sky-500";
+      return `
+        <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70">
+          <div class="flex justify-between items-center gap-2">
+            <span class="font-semibold text-slate-800 dark:text-slate-200">${escapeHtml(c.category)}</span>
+            <span class="shrink-0 text-[11px] text-slate-400">${c.total} Qs · <span class="text-amber-400">${c.due_count} due</span></span>
+          </div>
+          <div class="mt-2 flex items-center gap-3">
+            <div class="flex-1 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+              <div class="h-full ${barColor}" style="width: ${barPct}%"></div>
+            </div>
+            <span class="w-24 text-right text-[11px] text-slate-400">${accLabel}</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    const sessEl = document.getElementById("recent-sessions");
+    if (!stats.recent_sessions.length) {
+      sessEl.innerHTML = '<div class="text-slate-400 py-6 text-center">No completed simulations yet. Launch a CES Mock, PLI drill, or 300-Scenario interview!</div>';
+    } else {
+      sessEl.innerHTML = stats.recent_sessions.map(s => {
+        const scoreBadge = s.score_pct !== null
+          ? `<span class="px-2 py-0.5 rounded font-bold ${s.score_pct >= 70 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${s.score_pct}%</span>`
+          : `<span class="px-2 py-0.5 rounded bg-violet-500/20 text-violet-300">Profile</span>`;
+        return `
+          <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+            <div>
+              <div class="font-medium text-slate-800 dark:text-slate-200">${escapeHtml(s.title)}</div>
+              <div class="text-[11px] text-slate-400">${new Date(s.created_at).toLocaleString()}</div>
+            </div>
+            ${scoreBadge}
+          </div>
+        `;
+      }).join("");
+    }
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadDashboard();
+  initFlashCards();
+});
+</script>
+{% endblock %}

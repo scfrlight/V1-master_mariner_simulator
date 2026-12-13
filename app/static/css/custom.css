@@ -1,0 +1,99 @@
+/* Advanced Maritime Command Bridge HUD Styling */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(6, 11, 20, 0.7);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.35);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.65);
+}
+
+.bridge-grid-bg {
+  background-color: #050a14;
+  background-image:
+    linear-gradient(rgba(56, 189, 248, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.035) 1px, transparent 1px),
+    radial-gradient(circle at 12% 10%, rgba(14, 165, 233, 0.14), transparent 38%),
+    radial-gradient(circle at 88% 85%, rgba(16, 185, 129, 0.10), transparent 42%);
+  background-size: 36px 36px, 36px 36px, 100% 100%, 100% 100%;
+}
+
+html:not(.dark) .bridge-grid-bg {
+  background-color: #f1f5f9;
+  background-image:
+    radial-gradient(circle at 15% 15%, rgba(14, 165, 233, 0.10), transparent 40%),
+    radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.08), transparent 45%);
+  background-size: 100% 100%;
+}
+
+/* Neon Glass Cards */
+.bridge-card-glow {
+  position: relative;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+  box-shadow: 0 8px 30px -12px rgba(2, 6, 23, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.bridge-card-glow:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0 28px rgba(56, 189, 248, 0.22), 0 12px 30px -10px rgba(2, 6, 23, 0.9), inset 0 1px 0 rgba(56, 189, 248, 0.25);
+}
+
+.glow-emerald:hover {
+  box-shadow: 0 0 28px rgba(52, 211, 153, 0.24), 0 12px 30px -10px rgba(2, 6, 23, 0.9);
+}
+.glow-amber:hover {
+  box-shadow: 0 0 28px rgba(245, 158, 11, 0.24), 0 12px 30px -10px rgba(2, 6, 23, 0.9);
+}
+.glow-violet:hover {
+  box-shadow: 0 0 28px rgba(167, 139, 250, 0.24), 0 12px 30px -10px rgba(2, 6, 23, 0.9);
+}
+
+/* Radar Sweep Animation */
+@keyframes radar-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.radar-sweep {
+  transform-origin: 60px 60px;
+  animation: radar-spin 5s linear infinite;
+}
+
+@keyframes pulse-ring {
+  0%, 100% { opacity: 0.9; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(1.15); }
+}
+.pulse-blip {
+  transform-origin: center;
+  animation: pulse-ring 2.4s ease-in-out infinite;
+}
+
+/* 3D Interactive Flashcard Flip */
+.flip-scene {
+  perspective: 1200px;
+}
+.flip-card {
+  position: relative;
+  width: 100%;
+  min-height: 290px;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+}
+.flip-card.is-flipped {
+  transform: rotateY(180deg);
+}
+.flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow-y: auto;
+}
+.flip-back {
+  transform: rotateY(180deg);
+}

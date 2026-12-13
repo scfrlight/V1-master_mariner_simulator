@@ -1,0 +1,513 @@
+{% extends "base.html" %}
+{% block title %}Superintendent Interview Simulator · 300 Scenarios & Global Playbook{% endblock %}
+{% block header_title %}Marine Superintendent Role-Play · 300-Scenario Bank & Global Company Playbooks{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Mode Tabs -->
+  <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-white dark:bg-bridge-900 border border-slate-200 dark:border-slate-800">
+    <div class="flex flex-wrap gap-2">
+      <button id="tab-btn-bank" onclick="switchSupMode('bank')" class="px-4 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs transition">
+        📚 300-Scenario Drill Bank (Offline · 0 Tokens)
+      </button>
+      <button id="tab-btn-ai" onclick="switchSupMode('ai')" class="px-4 py-2 rounded-lg border border-slate-700 text-slate-300 font-bold text-xs hover:bg-slate-800 transition">
+        🎙️ Live AI Superintendent Role-Play
+      </button>
+    </div>
+    <div class="text-xs text-slate-400">
+      10 Master Mariner Duty Sectors · 300 Scenarios · Global Hub Playbooks
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Left Column: Global Company Playbook + STAR Quick Reference -->
+    <div class="space-y-4">
+      <div class="p-5 rounded-xl bg-white dark:bg-bridge-900 border border-slate-200 dark:border-slate-800 space-y-4">
+        <h2 class="text-base font-bold">Company & Global Hub Playbook</h2>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1.5">Company Profile</label>
+          <select id="company-profile" onchange="updateProfileHint()" class="w-full px-3 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs">
+            {% for key, prof in company_profiles.items() %}
+            <option value="{{ key }}">{{ prof.label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2 text-[11px]">
+          <div><b class="text-sky-400">Focus:</b> <span id="profile-focus-hint" class="text-slate-300"></span></div>
+          <div><b class="text-amber-400">Interview Stages:</b> <span id="profile-stages-hint" class="text-slate-300"></span></div>
+          <div><b class="text-emerald-400">Regional Hub Nuances:</b> <span id="profile-nuance-hint" class="text-slate-300"></span></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1.5">Interview Language</label>
+          <select id="interview-lang" class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs">
+            <option value="en">English (International Fleet Standard)</option>
+            <option value="ru">Русский (с морской терминологией EN)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-xl bg-white dark:bg-bridge-900 border border-slate-200 dark:border-slate-800 space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="text-xs font-bold text-violet-400">STAR Stories Attached (<span id="star-count-inline">0</span>)</span>
+          <a href="/star-bank" class="text-[11px] text-sky-400 hover:underline">Manage →</a>
+        </div>
+        <div id="star-quick-list" class="space-y-1.5 text-[11px] text-slate-400 max-h-56 overflow-y-auto">Loading...</div>
+      </div>
+    </div>
+
+    <!-- Right Column: Mode 1 (300-Scenario Bank) OR Mode 2 (Live AI Chat) -->
+    <div class="lg:col-span-2">
+      <!-- PANEL A: 300-SCENARIO DRILL BANK -->
+      <div id="panel-bank" class="space-y-4">
+        <div class="p-5 rounded-xl bg-white dark:bg-bridge-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="md:col-span-2">
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Master Duty Sector (30 Scenarios Each)</label>
+              <select id="scenario-domain-filter" class="w-full px-3 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs">
+                <option value="">All 10 Duty Sectors (300 Scenarios)</option>
+                {% for dom in interview_domains %}
+                <option value="{{ dom }}">{{ dom }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="flex items-end">
+              <button onclick="drawNextScenario()" class="w-full py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">
+                🎯 Draw Next Scenario
+              </button>
+            </div>
+          </div>
+
+          <div id="domain-progress-strip" class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[10px]"></div>
+        </div>
+
+        <div id="active-scenario-card" class="p-6 rounded-xl bg-white dark:bg-bridge-900 border border-amber-500/35 space-y-4">
+          <div class="text-sm text-slate-400 text-center py-6">
+            Click <b>Draw Next Scenario</b> above to pull an unpracticed command grilling scenario from the 300-scenario SQLite bank (0 API tokens).
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL B: LIVE AI SUPERINTENDENT ROLE-PLAY -->
+      <div id="panel-ai" class="hidden flex flex-col rounded-xl bg-white dark:bg-bridge-900 border border-slate-200 dark:border-slate-800 overflow-hidden min-h-[600px]">
+        <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-900/70">
+          <div class="flex items-center gap-2">
+            <select id="focus-topic" class="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs">
+              <option value="Mixed Executive Grilling">Mixed Executive Grilling</option>
+              <option value="Master's Overriding Authority (ISM 5.2)">Overriding Authority (ISM 5.2)</option>
+              <option value="LOI without Original Bill of Lading">LOI without Original B/L</option>
+              <option value="General Average & Salvage">General Average & Salvage</option>
+              <option value="PSC Detention Prevention & Audit Readiness">PSC Detention Prevention</option>
+              <option value="CII / EU ETS Pressure vs. Safety Margins">CII / EU ETS vs Safety</option>
+              <option value="Multinational Crew Leadership & MLC 2006">Crew & MLC 2006</option>
+              <option value="Maritime Cyber Security (MSC.428(98))">Cyber Security MSC.428(98)</option>
+              <option value="Commercial Charter-Party Disputes">Charter-Party Disputes</option>
+            </select>
+            <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+              <input type="checkbox" id="include-star" checked class="rounded border-slate-600 bg-slate-900 text-sky-500" />
+              <span>Use STAR</span>
+            </label>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="turn-counter" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">Turn 0</span>
+            <button id="btn-start-interview" onclick="startInterview()" class="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">
+              Start AI Session
+            </button>
+          </div>
+        </div>
+
+        <div id="chat-thread" class="flex-1 p-5 space-y-4 overflow-y-auto max-h-[500px]">
+          <div class="p-6 text-center text-sm text-slate-400 border border-dashed border-slate-700 rounded-xl">
+            Click <b>Start AI Session</b> for live multi-turn Superintendent grilling (uses Gemini API). For zero-token drilling, use the <b>300-Scenario Drill Bank</b> tab!
+          </div>
+        </div>
+
+        <div class="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 space-y-2.5">
+          <textarea id="candidate-answer" rows="3" placeholder="Speak or type your answer as a 14-year Container Ship Master..." class="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-sky-500"></textarea>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button id="btn-mic-answer" onclick="toggleMic('candidate-answer', 'btn-mic-answer')" type="button" class="px-3 py-1.5 rounded-lg border border-violet-500/40 bg-violet-500/10 text-violet-300 text-xs font-semibold hover:bg-violet-500/20">
+                🎙️ Voice Input
+              </button>
+              <span class="text-[11px] text-slate-400">Aim for crisp 90–150 word answers.</span>
+            </div>
+            <button id="btn-send-answer" onclick="sendInterviewReply()" disabled class="px-5 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 disabled:opacity-40 text-slate-950 font-bold text-xs transition">
+              Submit Answer for Evaluation
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const PROFILES = {{ company_profiles | tojson }};
+let chatHistory = [];
+let turnCount = 0;
+let activeScenario = null;
+let recognition = null;
+let activeMicBtn = null;
+
+function switchSupMode(mode) {
+  const bankPanel = document.getElementById("panel-bank");
+  const aiPanel = document.getElementById("panel-ai");
+  const btnBank = document.getElementById("tab-btn-bank");
+  const btnAi = document.getElementById("tab-btn-ai");
+
+  if (mode === "bank") {
+    bankPanel.classList.remove("hidden");
+    aiPanel.classList.add("hidden");
+    btnBank.className = "px-4 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs transition";
+    btnAi.className = "px-4 py-2 rounded-lg border border-slate-700 text-slate-300 font-bold text-xs hover:bg-slate-800 transition";
+  } else {
+    aiPanel.classList.remove("hidden");
+    bankPanel.classList.add("hidden");
+    btnAi.className = "px-4 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs transition";
+    btnBank.className = "px-4 py-2 rounded-lg border border-slate-700 text-slate-300 font-bold text-xs hover:bg-slate-800 transition";
+  }
+}
+
+function updateProfileHint() {
+  const key = document.getElementById("company-profile").value;
+  const p = PROFILES[key] || {};
+  document.getElementById("profile-focus-hint").textContent = p.focus || "";
+  document.getElementById("profile-stages-hint").textContent = p.stages || "";
+  document.getElementById("profile-nuance-hint").textContent = p.regional_nuance || "";
+}
+
+async function loadDomainProgress() {
+  try {
+    const res = await apiFetch("/api/interview/domains");
+    document.getElementById("domain-progress-strip").innerHTML = res.domains.map(d => `
+      <div class="p-2 rounded-lg bg-slate-800/60 border border-slate-700/70">
+        <div class="font-semibold text-slate-300 truncate" title="${escapeHtml(d.domain)}">${escapeHtml(d.short_label || d.domain)}</div>
+        <div class="text-sky-400 font-bold">${d.practiced}/${d.total}</div>
+      </div>
+    `).join("");
+  } catch (_) {}
+}
+
+async function drawNextScenario() {
+  const domain = document.getElementById("scenario-domain-filter").value;
+  const qs = new URLSearchParams({ random_one: "true" });
+  if (domain) qs.set("domain", domain);
+
+  try {
+    const res = await apiFetch(`/api/interview/scenarios?${qs.toString()}`);
+    if (!res.scenario) {
+      showToast("No matching scenarios found.", "warning");
+      return;
+    }
+    activeScenario = res.scenario;
+    playBridgeSound("click");
+    renderActiveScenario(activeScenario);
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+function renderActiveScenario(s) {
+  const card = document.getElementById("active-scenario-card");
+  card.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <span class="text-xs font-bold text-amber-400">${escapeHtml(s.domain)}</span>
+      <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-sky-300">${escapeHtml(s.company_style)} · Practiced: ${s.times_practiced}×</span>
+    </div>
+    <div class="text-xs font-semibold text-slate-400">${escapeHtml(s.subtopic)}</div>
+    <div class="p-4 rounded-xl bg-amber-950/20 border border-amber-500/35 text-sm font-medium text-slate-100 leading-relaxed">
+      "${escapeHtml(s.question_text)}"
+    </div>
+
+    <div class="space-y-2">
+      <textarea id="scenario-user-answer" rows="4" placeholder="Draft or speak your spoken Master Mariner response here (mention STAR incident, ISM/SOLAS/commercial reality)..." class="w-full px-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-sm text-slate-100 focus:outline-none focus:border-sky-500"></textarea>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-mic-scenario" onclick="toggleMic('scenario-user-answer', 'btn-mic-scenario')" type="button" class="px-3 py-1.5 rounded-lg border border-violet-500/40 bg-violet-500/10 text-violet-300 text-xs font-semibold">
+            🎙️ Speak Answer
+          </button>
+          <button onclick="revealScenarioRubric()" type="button" class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">
+            📋 Reveal Superintendent Rubric (0 Tokens)
+          </button>
+        </div>
+        <button onclick="gradeScenarioWithAI()" id="btn-grade-scenario-ai" type="button" class="px-4 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs">
+          ✨ Grade via AI Superintendent
+        </button>
+      </div>
+    </div>
+
+    <div id="scenario-rubric-box" class="hidden p-4 rounded-xl bg-slate-800/70 border border-slate-700 space-y-2.5 text-xs">
+      <div><b class="text-sky-400">What the Superintendent Is Testing:</b> ${escapeHtml(s.what_superintendent_tests)}</div>
+      <div class="p-2.5 rounded-lg bg-rose-950/40 border border-rose-500/30"><b class="text-rose-400">Red Flags (Instant Fail Traps):</b> ${escapeHtml(s.red_flags)}</div>
+      <div class="p-2.5 rounded-lg bg-emerald-950/40 border border-emerald-500/30"><b class="text-emerald-400">Model Answer Key Points:</b> ${escapeHtml(s.model_answer_points)}</div>
+      <div class="pt-2 flex flex-wrap items-center gap-2 border-t border-slate-700">
+        <span class="text-slate-400">Mark Self-Score:</span>
+        <button onclick="markScenarioScore(${s.id}, 9)" class="px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 font-bold hover:bg-emerald-500/30">Strong (9/10)</button>
+        <button onclick="markScenarioScore(${s.id}, 7)" class="px-2.5 py-1 rounded bg-amber-500/20 text-amber-300 font-bold hover:bg-amber-500/30">Acceptable (7/10)</button>
+        <button onclick="markScenarioScore(${s.id}, 4)" class="px-2.5 py-1 rounded bg-rose-500/20 text-rose-300 font-bold hover:bg-rose-500/30">Needs Review (4/10)</button>
+      </div>
+    </div>
+
+    <div id="scenario-ai-eval-box" class="hidden space-y-3"></div>
+  `;
+}
+
+function revealScenarioRubric() {
+  document.getElementById("scenario-rubric-box").classList.remove("hidden");
+  playBridgeSound("click");
+}
+
+async function markScenarioScore(id, score) {
+  try {
+    await apiFetch(`/api/interview/scenarios/${id}/mark`, {
+      method: "POST",
+      body: JSON.stringify({ score }),
+    });
+    showToast(`Scenario #${id} logged (${score}/10). Drawing next...`, "success");
+    playBridgeSound("pass");
+    loadDomainProgress();
+    drawNextScenario();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function gradeScenarioWithAI() {
+  if (!activeScenario) return;
+  const answer = (document.getElementById("scenario-user-answer").value || "").trim();
+  if (answer.length < 5) {
+    showToast("Write or speak your answer first.", "warning");
+    return;
+  }
+  const btn = document.getElementById("btn-grade-scenario-ai");
+  btn.disabled = true;
+  btn.textContent = "Grading...";
+  try {
+    const res = await apiFetch("/api/interview/reply", {
+      method: "POST",
+      body: JSON.stringify({
+        company_profile: document.getElementById("company-profile").value,
+        focus_topic: activeScenario.domain,
+        include_star_stories: true,
+        language: document.getElementById("interview-lang").value,
+        history: [{ role: "superintendent", content: activeScenario.question_text }],
+        user_answer: answer,
+      }),
+    });
+    const ev = res.evaluation;
+    const box = document.getElementById("scenario-ai-eval-box");
+    box.classList.remove("hidden");
+    box.innerHTML = buildEvalHtml(ev, res.polished_word_count);
+    await apiFetch(`/api/interview/scenarios/${activeScenario.id}/mark`, {
+      method: "POST",
+      body: JSON.stringify({ score: ev.score }),
+    });
+    loadDomainProgress();
+    refreshApiUsageBadge();
+  } catch (err) {
+    showToast(err.message, "error");
+    refreshApiUsageBadge();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✨ Grade via AI Superintendent";
+  }
+}
+
+function buildEvalHtml(ev, wordCount) {
+  const scoreColor = ev.score >= 8 ? "text-emerald-400" : ev.score >= 6 ? "text-amber-400" : "text-rose-400";
+  return `
+    <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-700 space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <span class="font-bold uppercase tracking-wider text-slate-300">AI Superintendent Assessment</span>
+        <span class="text-lg font-extrabold ${scoreColor}">${ev.score} / 10</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="p-3 rounded-lg bg-emerald-950/30 border border-emerald-500/30">
+          <div class="font-bold text-emerald-400 mb-1">Strengths</div>
+          <ul class="list-disc pl-4 space-y-1 text-slate-200">${ev.strengths.map(x => `<li>${escapeHtml(x)}</li>`).join("")}</ul>
+        </div>
+        <div class="p-3 rounded-lg bg-rose-950/30 border border-rose-500/30">
+          <div class="font-bold text-rose-400 mb-1">Superintendent's Doubt / Red Flags</div>
+          <ul class="list-disc pl-4 space-y-1 text-slate-200">${ev.red_flags.map(x => `<li>${escapeHtml(x)}</li>`).join("")}</ul>
+        </div>
+      </div>
+      <div class="p-3 rounded-lg bg-sky-950/30 border border-sky-500/30 space-y-1">
+        <div class="flex justify-between items-center">
+          <span class="font-bold text-sky-400">Polished Spoken Model Answer</span>
+          <span class="text-[11px] px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">${wordCount} words</span>
+        </div>
+        <p class="text-slate-200 leading-relaxed italic">"${escapeHtml(ev.polished_answer)}"</p>
+      </div>
+      <div class="p-3 rounded-lg bg-amber-950/25 border border-amber-500/35">
+        <b class="text-amber-400">Follow-Up Probe:</b> ${escapeHtml(ev.follow_up_question)}
+      </div>
+    </div>
+  `;
+}
+
+function toggleMic(targetId, btnId) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    showToast("Browser speech recognition is unavailable here; type your response or use Edge/Chrome.", "warning");
+    return;
+  }
+  const btn = document.getElementById(btnId);
+  if (recognition && activeMicBtn === btnId) {
+    recognition.stop();
+    recognition = null;
+    activeMicBtn = null;
+    btn.textContent = "🎙️ Voice Input";
+    return;
+  }
+  if (recognition) recognition.stop();
+  recognition = new SR();
+  const lang = document.getElementById("interview-lang").value;
+  recognition.lang = lang === "ru" ? "ru-RU" : "en-US";
+  recognition.continuous = true;
+  recognition.interimResults = false;
+  recognition.onresult = (e) => {
+    const box = document.getElementById(targetId);
+    const last = e.results[e.results.length - 1][0].transcript;
+    if (box) box.value = (box.value ? box.value + " " : "") + last;
+  };
+  recognition.onend = () => {
+    if (btn) btn.textContent = "🎙️ Voice Input";
+    activeMicBtn = null;
+  };
+  recognition.start();
+  activeMicBtn = btnId;
+  btn.textContent = "⏹ Stop Mic";
+}
+
+async function loadQuickStarStories() {
+  try {
+    const res = await apiFetch("/api/star");
+    document.getElementById("star-count-inline").textContent = res.stories.length;
+    const el = document.getElementById("star-quick-list");
+    if (!res.stories.length) {
+      el.innerHTML = '<div>No STAR stories saved yet.</div>';
+      return;
+    }
+    el.innerHTML = res.stories.map(s => `
+      <div class="p-2 rounded bg-slate-50 dark:bg-slate-800/50 border border-slate-700/60">
+        <div class="font-semibold text-slate-200">${escapeHtml(s.title)}</div>
+        <div class="text-[10px] text-sky-400">${escapeHtml(s.tags)}</div>
+      </div>
+    `).join("");
+  } catch (_) {}
+}
+
+function appendSuperintendentMsg(text) {
+  const thread = document.getElementById("chat-thread");
+  const card = document.createElement("div");
+  card.className = "p-4 rounded-xl bg-amber-950/25 border border-amber-500/35 space-y-1";
+  card.innerHTML = `
+    <div class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Marine Superintendent</div>
+    <div class="text-sm leading-relaxed text-slate-100">${escapeHtml(text)}</div>
+  `;
+  thread.appendChild(card);
+  thread.scrollTop = thread.scrollHeight;
+}
+
+function appendCandidateMsg(text) {
+  const thread = document.getElementById("chat-thread");
+  const card = document.createElement("div");
+  card.className = "p-4 rounded-xl bg-sky-950/30 border border-sky-500/30 ml-8 space-y-1";
+  card.innerHTML = `
+    <div class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Master Candidate (You)</div>
+    <div class="text-sm leading-relaxed text-slate-100">${escapeHtml(text)}</div>
+  `;
+  thread.appendChild(card);
+  thread.scrollTop = thread.scrollHeight;
+}
+
+async function startInterview() {
+  const btn = document.getElementById("btn-start-interview");
+  const company = document.getElementById("company-profile").value;
+  const topic = document.getElementById("focus-topic").value;
+  const includeStar = document.getElementById("include-star").checked;
+
+  btn.disabled = true;
+  btn.textContent = "Connecting...";
+  try {
+    const res = await apiFetch("/api/interview/start", {
+      method: "POST",
+      body: JSON.stringify({
+        company_profile: company,
+        focus_topic: topic,
+        include_star_stories: includeStar,
+        language: document.getElementById("interview-lang").value,
+      }),
+    });
+    chatHistory = [{ role: "superintendent", content: res.question }];
+    turnCount = 1;
+    document.getElementById("turn-counter").textContent = "Turn 1";
+    document.getElementById("chat-thread").innerHTML = "";
+    appendSuperintendentMsg(res.question);
+    document.getElementById("btn-send-answer").disabled = false;
+    refreshApiUsageBadge();
+  } catch (err) {
+    showToast(err.message, "error");
+    refreshApiUsageBadge();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Start AI Session";
+  }
+}
+
+async function sendInterviewReply() {
+  const textarea = document.getElementById("candidate-answer");
+  const answer = textarea.value.trim();
+  if (answer.length < 5) {
+    showToast("Please write a substantive response first.", "warning");
+    return;
+  }
+
+  const btn = document.getElementById("btn-send-answer");
+  btn.disabled = true;
+  btn.textContent = "Evaluating...";
+  appendCandidateMsg(answer);
+  textarea.value = "";
+
+  try {
+    const res = await apiFetch("/api/interview/reply", {
+      method: "POST",
+      body: JSON.stringify({
+        company_profile: document.getElementById("company-profile").value,
+        focus_topic: document.getElementById("focus-topic").value,
+        include_star_stories: document.getElementById("include-star").checked,
+        language: document.getElementById("interview-lang").value,
+        history: chatHistory,
+        user_answer: answer,
+      }),
+    });
+    chatHistory.push({ role: "candidate", content: answer });
+    chatHistory.push({ role: "superintendent", content: res.evaluation.follow_up_question });
+    turnCount += 1;
+    document.getElementById("turn-counter").textContent = `Turn ${turnCount}`;
+    const thread = document.getElementById("chat-thread");
+    const wrapper = document.createElement("div");
+    wrapper.innerHTML = buildEvalHtml(res.evaluation, res.polished_word_count);
+    thread.appendChild(wrapper);
+    thread.scrollTop = thread.scrollHeight;
+    refreshApiUsageBadge();
+  } catch (err) {
+    showToast(err.message, "error");
+    refreshApiUsageBadge();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Submit Answer for Evaluation";
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  updateProfileHint();
+  loadQuickStarStories();
+  loadDomainProgress();
+});
+</script>
+{% endblock %}

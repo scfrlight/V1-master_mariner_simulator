@@ -1,0 +1,397 @@
+{% extends "base.html" %}
+{% block title %}PI LI (PLI) Cognitive Simulator · 50 Qs in 12 Min{% endblock %}
+{% block header_title %}PLI / PI Cognitive Assessment · 50 Qs / 12 Min{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Start / Batch Generate Panel -->
+  <div id="pi-setup-panel" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Left: Offline SQLite Test Launcher (0 API Tokens) -->
+    <div class="bridge-card-glow glow-emerald lg:col-span-2 p-5 sm:p-6 rounded-xl bg-white/95 dark:bg-bridge-900/95 border border-emerald-500/35 space-y-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">Offline SQLite Ready · 0 Tokens</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-xs font-bold">No Negative Marking</span>
+        <span id="pi-bank-pill" class="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 text-xs font-semibold">Loading SQLite bank...</span>
+      </div>
+
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold text-white">PLI / PI Cognitive Simulator (Maersk &amp; EPS Standard)</h1>
+        <p class="mt-1 text-xs sm:text-sm text-slate-300">Target pace: <b>~14 seconds/question</b> across Numerical, Verbal, and Abstract SVG Pattern reasoning. Use <b>Flag &amp; Skip</b> immediately on slow calculations — never get stuck! Auto-submits at 00:00.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1.5">Select Test Mode (From Local SQLite)</label>
+          <select id="pi-start-mode" class="w-full px-3 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm">
+            <option value="mixed:50">Mixed Exam — 50 Qs · 12:00 (Authentic PLI)</option>
+            <option value="numerical:15">Focused Drill — Numerical Only (15 Qs · 03:45)</option>
+            <option value="verbal:15">Focused Drill — Verbal Logic Only (15 Qs · 03:45)</option>
+            <option value="abstract:15">Focused Drill — Abstract Visual SVG (15 Qs · 03:45)</option>
+          </select>
+        </div>
+        <div class="flex items-end">
+          <button onclick="startPICognitive()" class="w-full py-2.5 sm:py-3 px-5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition">
+            ▶ Start Test from SQLite
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Optional Gemini AI Expander -->
+    <div class="bridge-card-glow p-5 rounded-xl bg-white/95 dark:bg-bridge-900/95 border border-sky-500/30 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-sm font-bold text-sky-400">Optional AI Bank Expander</h2>
+        <span id="pi-ai-status-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-bold">Checking...</span>
+      </div>
+      <p class="text-xs text-slate-400">Add 15 brand-new deduplicated PLI questions to SQLite in 1 Gemini call. <b>Not required</b> to run tests — local SQLite already works offline.</p>
+      <select id="pi-expand-type" class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs">
+        <option value="mixed">Mixed (Numerical + Verbal + Abstract SVG)</option>
+        <option value="numerical">Numerical Only</option>
+        <option value="verbal">Verbal Only</option>
+        <option value="abstract">Abstract Visual Patterns Only</option>
+      </select>
+      <button id="btn-expand-pi" onclick="expandPIBank()" class="w-full px-4 py-2.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition">
+        ✨ Generate +15 New Qs via Gemini
+      </button>
+      <div id="pi-expand-status" class="text-xs text-slate-400"></div>
+    </div>
+  </div>
+
+  <!-- Active Test Runner -->
+  <div id="pi-runner-panel" class="hidden space-y-4">
+    <div class="p-3.5 sm:p-4 rounded-xl bg-white/95 dark:bg-bridge-900/95 border border-slate-200 dark:border-slate-800 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="pi-progress" class="text-sm font-bold text-emerald-400">Q 1 / 50</span>
+          <span id="pi-type-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-slate-800 text-sky-300"></span>
+          <span id="pi-pace-badge" class="text-xs text-slate-400"></span>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <div id="pi-timer" class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 font-mono text-sm sm:text-base font-bold text-amber-400">
+            12:00
+          </div>
+          <button onclick="submitPICognitive(false)" class="px-3.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">
+            Submit
+          </button>
+        </div>
+      </div>
+      <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+        <div id="pi-timer-bar" class="h-full bg-emerald-400 transition-all duration-1000" style="width:100%"></div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
+      <div class="lg:col-span-3 p-4 sm:p-6 rounded-xl bg-white/95 dark:bg-bridge-900/95 border border-slate-200 dark:border-slate-800 space-y-5">
+        <div id="pi-question-text" class="text-base sm:text-lg font-semibold leading-snug"></div>
+        <div id="pi-visual-container" class="hidden p-3 sm:p-4 rounded-xl bg-slate-950/80 border border-slate-800 overflow-x-auto"></div>
+        <div id="pi-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3"></div>
+        <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex gap-2">
+            <button onclick="prevPI()" class="px-3.5 sm:px-4 py-2.5 rounded-lg border border-slate-700 text-xs font-semibold hover:bg-slate-800">← Prev</button>
+            <button onclick="toggleFlagPI()" id="btn-flag-pi" class="px-3.5 sm:px-4 py-2.5 rounded-lg border border-amber-500/40 text-amber-300 text-xs font-semibold hover:bg-amber-950/40">⚑ Flag &amp; Skip</button>
+          </div>
+          <button onclick="nextPI()" class="px-5 py-2.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold">Next →</button>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-xl bg-white/95 dark:bg-bridge-900/95 border border-slate-200 dark:border-slate-800">
+        <div class="flex justify-between items-center mb-3">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Question Matrix</span>
+          <span class="text-[11px] text-amber-400">⚑ Flagged</span>
+        </div>
+        <div id="pi-palette" class="grid grid-cols-5 sm:grid-cols-10 lg:grid-cols-5 gap-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Post-Test Analytics -->
+  <div id="pi-results-panel" class="hidden space-y-6">
+    <div class="p-5 sm:p-6 rounded-xl bg-white/95 dark:bg-bridge-900/95 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold">PI Cognitive Score (Raw Correct / No Penalty)</div>
+        <div class="mt-1 flex items-baseline gap-3">
+          <span id="pi-raw-score" class="text-3xl sm:text-4xl font-extrabold text-emerald-400">0 / 50</span>
+          <span id="pi-pct-score" class="text-lg font-bold text-sky-400">0%</span>
+        </div>
+        <div id="pi-speed-meta" class="mt-1 text-xs text-slate-400"></div>
+      </div>
+      <button onclick="location.reload()" class="px-5 py-2.5 rounded-lg bg-emerald-500 text-slate-950 font-bold text-xs">Retake Test</button>
+    </div>
+
+    <div id="pi-verdict-card" class="p-5 rounded-xl bg-slate-900/90 border border-emerald-500/40 space-y-2"></div>
+    <div id="pi-type-breakdown" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+    <div id="pi-review-list" class="space-y-3"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let piQuestions = [];
+let piAnswers = {};
+let piFlags = {};
+let piTimeMs = {};
+let piIdx = 0;
+let piQuestionEnteredAt = 0;
+let piTimer = null;
+let piRemaining = 720;
+let piTotalTimeLimit = 720;
+let piStartAt = 0;
+
+async function initPIStats() {
+  try {
+    const [st, usage] = await Promise.all([apiFetch("/api/pi/stats"), apiFetch("/api/usage")]);
+    document.getElementById("pi-bank-pill").textContent =
+      `SQLite: ${st.total} Qs (${st.numerical} Num · ${st.verbal} Verb · ${st.abstract} SVG)`;
+    const badge = document.getElementById("pi-ai-status-badge");
+    if (usage.api_configured) {
+      badge.textContent = "✓ Gemini Connected";
+      badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold";
+    } else {
+      badge.textContent = "⚠ Offline Mode (No API Key)";
+      badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold";
+    }
+  } catch (_) {}
+}
+
+async function expandPIBank() {
+  const btn = document.getElementById("btn-expand-pi");
+  const status = document.getElementById("pi-expand-status");
+  const qType = document.getElementById("pi-expand-type").value;
+  btn.disabled = true;
+  btn.textContent = "Generating 15 Qs...";
+  status.textContent = "1 Gemini batch call running...";
+  try {
+    const res = await apiFetch("/api/pi/cognitive/expand", {
+      method: "POST",
+      body: JSON.stringify({ q_type: qType, count: 15 }),
+    });
+    status.textContent = `Added ${res.inserted} unique Qs (${res.duplicates_skipped} duplicates skipped).`;
+    showToast(`Added ${res.inserted} new PI Cognitive questions!`, "success");
+    playBridgeSound("pass");
+    initPIStats();
+    refreshApiUsageBadge();
+  } catch (err) {
+    status.textContent = "Local 70-question SQLite bank still works offline — click 'Start Test from SQLite' on the left.";
+    showToast(err.message, "warning");
+    refreshApiUsageBadge();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✨ Generate +15 New Qs via Gemini";
+  }
+}
+
+async function startPICognitive() {
+  try {
+    const val = document.getElementById("pi-start-mode").value;
+    const [qType, count] = val.split(":");
+    const data = await apiFetch(`/api/pi/cognitive/start?count=${count}&q_type=${qType}`);
+    piQuestions = data.questions;
+    if (!piQuestions.length) {
+      showToast("No questions available for this filter.", "warning");
+      return;
+    }
+    piAnswers = {};
+    piFlags = {};
+    piTimeMs = {};
+    piIdx = 0;
+    piRemaining = data.time_limit_seconds;
+    piTotalTimeLimit = data.time_limit_seconds;
+    piStartAt = Date.now();
+    piQuestionEnteredAt = Date.now();
+    playBridgeSound("click");
+
+    document.getElementById("pi-setup-panel").classList.add("hidden");
+    document.getElementById("pi-results-panel").classList.add("hidden");
+    document.getElementById("pi-runner-panel").classList.remove("hidden");
+
+    const timerEl = document.getElementById("pi-timer");
+    const timerBar = document.getElementById("pi-timer-bar");
+    timerEl.textContent = formatDuration(piRemaining);
+    timerBar.style.width = "100%";
+
+    piTimer = setInterval(() => {
+      piRemaining -= 1;
+      timerEl.textContent = formatDuration(Math.max(0, piRemaining));
+      timerBar.style.width = `${Math.max(0, (piRemaining / piTotalTimeLimit) * 100)}%`;
+      if (piRemaining === 120) playBridgeSound("warn");
+      if (piRemaining <= 120) {
+        timerEl.classList.add("text-rose-400");
+        timerBar.className = "h-full bg-rose-500 transition-all duration-1000";
+      }
+      if (piRemaining <= 0) {
+        clearInterval(piTimer);
+        showToast("Time up — auto-submitting!", "warning");
+        submitPICognitive(true);
+      }
+    }, 1000);
+
+    renderPIQuestion();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+function recordCurrentQuestionTime() {
+  if (!piQuestions.length) return;
+  const qid = piQuestions[piIdx].id;
+  const delta = Date.now() - piQuestionEnteredAt;
+  piTimeMs[qid] = (piTimeMs[qid] || 0) + delta;
+  piQuestionEnteredAt = Date.now();
+}
+
+function renderPIQuestion() {
+  const q = piQuestions[piIdx];
+  document.getElementById("pi-progress").textContent = `Q ${piIdx + 1} / ${piQuestions.length}`;
+  document.getElementById("pi-type-badge").textContent = q.q_type;
+  const answeredCount = Object.keys(piAnswers).length;
+  document.getElementById("pi-pace-badge").textContent = `Answered: ${answeredCount}/${piQuestions.length}`;
+  document.getElementById("pi-question-text").textContent = q.question_text;
+
+  const vis = document.getElementById("pi-visual-container");
+  if (q.visual_svg) {
+    vis.innerHTML = q.visual_svg;
+    vis.classList.remove("hidden");
+  } else {
+    vis.innerHTML = "";
+    vis.classList.add("hidden");
+  }
+
+  const letters = ["A", "B", "C", "D", "E"];
+  const sel = piAnswers[q.id];
+  document.getElementById("pi-options").innerHTML = q.options.map((opt, i) => {
+    const active = sel === i;
+    const cls = active
+      ? "border-emerald-400 bg-emerald-500/15 text-white"
+      : "border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 hover:border-emerald-500/50";
+    return `
+      <button onclick="selectPIOption(${q.id}, ${i})" class="p-3.5 min-h-[48px] rounded-lg border text-left flex items-center gap-3 text-sm transition ${cls}">
+        <span class="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-xs font-bold ${active ? 'bg-emerald-400 text-slate-950' : 'bg-slate-700 text-slate-200'}">${letters[i]}</span>
+        <span>${escapeHtml(opt)}</span>
+      </button>
+    `;
+  }).join("");
+
+  renderPIPalette();
+}
+
+function selectPIOption(qid, optIdx) {
+  piAnswers[qid] = optIdx;
+  playBridgeSound("click");
+  if (piIdx < piQuestions.length - 1) {
+    recordCurrentQuestionTime();
+    piIdx += 1;
+  }
+  renderPIQuestion();
+}
+
+function toggleFlagPI() {
+  const qid = piQuestions[piIdx].id;
+  piFlags[qid] = !piFlags[qid];
+  playBridgeSound("click");
+  if (piFlags[qid] && piIdx < piQuestions.length - 1) {
+    recordCurrentQuestionTime();
+    piIdx += 1;
+  }
+  renderPIQuestion();
+}
+
+function prevPI() {
+  if (piIdx > 0) { recordCurrentQuestionTime(); piIdx -= 1; renderPIQuestion(); }
+}
+
+function nextPI() {
+  if (piIdx < piQuestions.length - 1) { recordCurrentQuestionTime(); piIdx += 1; renderPIQuestion(); }
+}
+
+function jumpPI(i) {
+  recordCurrentQuestionTime();
+  piIdx = i;
+  renderPIQuestion();
+}
+
+function renderPIPalette() {
+  document.getElementById("pi-palette").innerHTML = piQuestions.map((q, i) => {
+    const ans = piAnswers[q.id] !== undefined;
+    const flg = !!piFlags[q.id];
+    let cls = "bg-slate-800 border-slate-700 text-slate-400";
+    if (ans) cls = "bg-emerald-500/25 border-emerald-500/50 text-emerald-300";
+    if (flg) cls = "bg-amber-500/25 border-amber-400 text-amber-300";
+    if (i === piIdx) cls += " ring-2 ring-sky-400";
+    return `<button onclick="jumpPI(${i})" class="h-8 rounded border text-xs font-bold ${cls}">${i + 1}${flg ? '⚑' : ''}</button>`;
+  }).join("");
+}
+
+async function submitPICognitive(auto) {
+  if (piTimer) clearInterval(piTimer);
+  recordCurrentQuestionTime();
+  const elapsed = Math.min(piTotalTimeLimit, Math.round((Date.now() - piStartAt) / 1000));
+
+  const payload = {
+    duration_seconds: elapsed,
+    answers: piQuestions.map(q => ({
+      question_id: q.id,
+      selected_index: piAnswers[q.id] !== undefined ? piAnswers[q.id] : null,
+      flagged: !!piFlags[q.id],
+      time_spent_ms: piTimeMs[q.id] || 0,
+    })),
+  };
+
+  try {
+    const res = await apiFetch("/api/pi/cognitive/submit", { method: "POST", body: JSON.stringify(payload) });
+    document.getElementById("pi-runner-panel").classList.add("hidden");
+    document.getElementById("pi-results-panel").classList.remove("hidden");
+
+    document.getElementById("pi-raw-score").textContent = `${res.raw_score} / ${res.total_questions}`;
+    document.getElementById("pi-pct-score").textContent = `(${res.score_pct}%)`;
+    document.getElementById("pi-speed-meta").textContent =
+      `Answered: ${res.answered_count}/${res.total_questions} · Total Time: ${formatDuration(res.duration_seconds)} · Avg Speed: ${res.avg_sec_per_question}s/answered Q (Target ≤14.4s)`;
+
+    playBridgeSound(res.score_pct >= 56 ? "pass" : "warn");
+    const pv = res.readiness_verdict;
+    document.getElementById("pi-verdict-card").innerHTML = `
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">PLI / PI Cognitive Verdict (Maersk &amp; EPS Benchmarks)</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">${escapeHtml(pv.tier)}</span>
+      </div>
+      <p class="text-sm text-slate-200">${escapeHtml(pv.summary)}</p>
+      <div class="text-xs text-amber-300">
+        Lowest accuracy: <b class="uppercase">${escapeHtml(pv.weakest_type || 'N/A')}</b> · Slowest type: <b class="uppercase">${escapeHtml(pv.slowest_type || 'N/A')}</b>
+      </div>
+    `;
+
+    document.getElementById("pi-type-breakdown").innerHTML = res.breakdown.map(b => `
+      <div class="p-4 rounded-xl bg-white/95 dark:bg-bridge-900/95 border border-slate-200 dark:border-slate-800">
+        <div class="text-xs font-bold uppercase tracking-wider text-sky-400">${escapeHtml(b.q_type)}</div>
+        <div class="mt-2 flex items-baseline justify-between">
+          <span class="text-2xl font-bold ${b.accuracy_pct >= 70 ? 'text-emerald-400' : 'text-amber-400'}">${b.accuracy_pct}%</span>
+          <span class="text-xs text-slate-400">${b.correct}/${b.total} correct</span>
+        </div>
+        <div class="mt-1 text-xs text-slate-400">Avg speed: <b class="text-slate-200">${b.avg_sec}s</b> / question</div>
+      </div>
+    `).join("");
+
+    const letters = ["A", "B", "C", "D", "E"];
+    document.getElementById("pi-review-list").innerHTML = res.review.map((r, i) => `
+      <div class="p-4 rounded-xl bg-white/95 dark:bg-bridge-900/95 border ${r.is_correct ? 'border-emerald-500/30' : 'border-rose-500/40'} space-y-2 text-xs">
+        <div class="flex justify-between items-center">
+          <span class="font-bold uppercase text-sky-400">${i + 1}. ${escapeHtml(r.q_type)} ${r.flagged ? '· ⚑ Flagged' : ''}</span>
+          <span class="text-slate-400">${r.time_spent_sec}s · ${r.is_correct ? '<span class="text-emerald-400 font-bold">Correct</span>' : '<span class="text-rose-400 font-bold">Wrong/Skipped</span>'}</span>
+        </div>
+        <div class="text-sm font-medium">${escapeHtml(r.question_text)}</div>
+        ${r.visual_svg ? `<div class="p-2 rounded bg-slate-950/70 overflow-x-auto">${r.visual_svg}</div>` : ''}
+        <div class="text-slate-300">
+          Your answer: <b>${r.selected_index !== null ? letters[r.selected_index] + '. ' + escapeHtml(r.options[r.selected_index]) : 'Skipped'}</b>
+          · Correct: <b class="text-emerald-400">${letters[r.correct_index]}. ${escapeHtml(r.options[r.correct_index])}</b>
+        </div>
+        <div class="text-slate-400">Shortcut: ${escapeHtml(r.explanation)}</div>
+      </div>
+    `).join("");
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", initPIStats);
+</script>
+{% endblock %}
